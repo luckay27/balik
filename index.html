@@ -65,7 +65,7 @@ function newRound(){
 }
 function draw(p,n){const got=[];while(n--){if(!G.deck.length){const t=G.pile.pop();G.deck=mix(G.pile);G.pile=[t]}if(!G.deck.length)break;const c=G.deck.pop();G.hands[p].push(c);got.push(c)}if(got.length)G.lack[p]=null;return got}
 function drawColor(p,col){let c,n=0;do{c=draw(p,1)[0]}while(c&&face(c).c!==col&&++n<5)}
-function flip(){G.side^=1;G.pile.reverse();G.deck.reverse();G.color=pileTop().c;G.lack=[]}
+function flip(){G.side^=1;G.deck.reverse();G.color=pileTop().c;G.lack=[]}
 function legal(c){const f=face(c),t=pileTop();if(G.pending)return f.v===G.pending.type&&f.v!=='Cabut warna';if(G.drawn&&c!==G.drawn)return false;return !f.c||!G.color||f.c===G.color||(!!t.c&&f.v===t.v)}
 function checkWin(){if(G.pending||G.over)return;
  const done=G.hands.map((h,i)=>i).filter(i=>!G.hands[i].length&&!G.out.includes(i));
@@ -109,7 +109,7 @@ function act(p,m){
  if(f.v==='Lewat')next=seat(p,1+set.length);
  if(f.v==='Lewat semua')next=G.hands[p].length||S.mode==='points'?p:seat(p);
  if(f.v==='Putar'){if(set.length%2)G.dir*=-1;next=seat(p)}
- if(f.v==='Balik'){flip();if(!G.color){G.choose=true;G.after=next;next=p}}
+ if(f.v==='Balik'){flip();G.msg+=' Kartu terbalik jadi '+pileTop().v+(pileTop().c?' '+pileTop().c:' (bebas)')+'.';if(!G.color){G.choose=true;G.after=next;next=p}}
  if(f.v==='Warna +2'||f.v==='Cabut warna')G.pending={type:f.v,by:p,guilty:!st&&guilty,first:!st,n:f.v==='Warna +2'?st+2*set.length:0,col:m.col,hand:G.hands[p].map(x=>({...face(x)}))};
  G.turn=next;checkWin();
 }
@@ -187,7 +187,7 @@ function render(){
  const zone=(cls,list)=>{const z=el('div','',null,cls);list.forEach(o=>{const box=el('div','',null,'player'),fan=el('div','',null,'fan');fan.append(...o.back.map(f=>card(f,v.side^1,null,'mini')));
   box.append(el(o.now?'b':'div',(o.now?'▶ ':'')+o.name+' ('+o.back.length+')'),fan);z.append(box)});return z};
  const l=v.last;
- if(l&&l.side===v.side)mid.append(pile(l.cards,l.side));else{mid.append(card(v.top,v.side));if(l)mid.append(el('div','Barusan dari '+l.name+':'),pile(l.cards,l.side))}
+ if(l&&l.side===v.side)mid.append(pile(l.cards,l.side));else{mid.append(card(v.top,v.side));if(l)mid.append(el('div','Sebelum dibalik ('+l.name+'):'),pile(l.cards,l.side))}
  mid.append(el('div',v.dir>0?'↻ Searah jarum jam':'↺ Berlawanan jarum jam'));
  const table=el('div','',null,'table');table.append(zone('left',v.others.slice(0,a)),zone('top',v.others.slice(a,n-a)),mid,zone('right',v.others.slice(n-a)));
  const kids=[el('p',v.score),table,el('p',(v.color?'Warna aktif: '+v.color+'. ':'Warna bebas. ')+v.msg),
