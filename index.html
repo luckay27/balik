@@ -48,26 +48,33 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .wild b{background:conic-gradient(from 45deg,#d7263d 25%,#e0a100 0 50%,#3a9d23 0 75%,#1565c0 0)}
 .d.wild b{background:conic-gradient(from 45deg,#8b4fd9 25%,#ec4899 0 50%,#f07c1e 0 75%,#15804f 0)}
 .sel{outline:4px solid var(--fg);transform:translateY(-8px)}
-.mini{width:24px;height:34px;border-width:1px;cursor:default;flex:0 0 auto}.mini i,.mini small{display:none}.mini b{top:8px;left:2px;right:2px;height:18px;line-height:18px;font-size:9px}
-.fan{display:flex;flex-wrap:nowrap;justify-content:center;padding-left:10px;max-width:170px;overflow:hidden}
-.fan .mini{margin-left:-10px}
+.mini{width:22px;height:32px;border-width:1px;cursor:default;flex:0 0 auto}.mini i,.mini small{display:none}.mini b{top:7px;left:2px;right:2px;height:17px;line-height:17px;font-size:9px}
+.fan{display:inline-flex;flex-wrap:nowrap;justify-content:center;padding-left:8px;max-width:100%;overflow:hidden}
+.fan .mini{margin-left:-9px}
 .off{opacity:.45;cursor:default}
 .card svg{width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.table{display:grid;grid-template-columns:minmax(90px,1fr) auto minmax(90px,1fr);grid-template-areas:"t t t" "l c r";gap:4px;align-items:center}
-.top{grid-area:t;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.left{grid-area:l;display:flex;flex-direction:column-reverse;gap:6px}.right{grid-area:r;display:flex;flex-direction:column;gap:6px}
-.mid{grid-area:c;padding:8px 6px}
+.table{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"t t t" "l c r";gap:6px;align-items:center;max-width:100%}
+.top{grid-area:t;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.left{grid-area:l;display:flex;flex-direction:column-reverse;gap:6px;min-width:0}
+.right{grid-area:r;display:flex;flex-direction:column;gap:6px;min-width:0}
+.mid{grid-area:c;padding:8px 6px;min-width:0}
 .mid p,.mid div{margin:2px 0;font-size:13px}
-.hand-row{flex-wrap:wrap!important;justify-content:center!important;padding:10px 8px 4px;padding-left:22px}
-.hand-row .card{flex:0 0 auto;margin-left:-16px}
+.hand-row{flex-wrap:wrap!important;justify-content:center!important;padding:12px 6px 6px 18px;gap:0!important}
+.hand-row .card{flex:0 0 auto;margin-left:-14px;box-shadow:0 4px 10px rgba(0,0,0,.22)}
+.hand-row .card.off{opacity:.72;filter:saturate(.78)}
+.hand-row .card.sel{outline:3px solid #ffd23f;transform:translateY(-10px);z-index:2;opacity:1;filter:none}
 .hud-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:4px 0}
 .hud-bar h3{margin:0 6px;font-size:16px}
 .hud-bar p{margin:0;font-size:13px;opacity:.9}
 .preview-mini{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-left:4px}
 @media (max-width:600px){
- .card{width:54px;height:80px}
- .card b{top:17px;left:7px;right:7px;height:36px;line-height:36px;font-size:19px}
- .deck-btn,.deck-wrap{width:54px;height:80px}
+ main{padding:6px 6px 14px}
+ .card{width:52px;height:78px}
+ .card b{top:17px;left:6px;right:6px;height:34px;line-height:34px;font-size:18px}
+ .deck-btn,.deck-wrap{width:52px;height:78px}
+ .center-wrap{gap:10px}
  .row{margin:5px 0}
+ button{padding:7px 9px;font-size:14px}
 }
 @media (orientation:landscape) and (max-height:540px){
  main{max-width:100%;padding:4px 8px}
@@ -85,7 +92,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .table{gap:10px}
  .player{max-width:210px}
 }
-.player{max-width:170px;margin:auto;font-size:13px}
+.player{max-width:100%;min-width:0;margin:auto;font-size:12px}
 .pile{display:flex;justify-content:center;padding:8px 8px 8px 34px}.pile .card{margin-left:-28px}
 .center-wrap{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0}
 .deck-btn{position:relative;width:64px;height:94px;border-radius:10px;border:2px solid #999;background:repeating-linear-gradient(45deg,#1b1430,#1b1430 7px,#2e2250 7px,#2e2250 14px);color:#fff;font-weight:bold;padding:0;margin:0;box-shadow:3px 3px 0 #17202a,6px 6px 0 #888,9px 9px 0 #17202a;transition:transform .15s}
