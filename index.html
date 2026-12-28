@@ -65,6 +65,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hand-row .card.off{background:#e6e8ec;border-color:#b5bcc6;box-shadow:-2px 3px 6px rgba(0,0,0,.14)}
 .hand-row .card.d.off{background:#181524;border-color:#4b4466}
 .hand-row .card.sel{outline:3px solid #ffd23f;transform:translateY(-14px) scale(1.04);z-index:6;box-shadow:0 12px 22px rgba(0,0,0,.42)}
+.act-bar-wrap{display:flex;flex-direction:column;gap:5px;margin:2px auto;width:100%;max-width:760px;flex-shrink:0}
+.act-line{display:flex;justify-content:center;align-items:center;gap:5px;margin:0;width:100%}
+.act-line-4 button{flex:1 1 0;min-width:0;margin:0;padding:7px 5px;font-size:12.5px}
+.act-line-3 button{flex:0 1 calc(25% - 4px);min-width:86px;margin:0;padding:7px 5px;font-size:12.5px}
+.act-line button:disabled{opacity:.38;cursor:not-allowed}
 .act-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:2px auto;width:100%;max-width:760px;flex-shrink:0}
 .act-bar button{min-width:0;width:100%;margin:0;padding:5px 7px;font-size:12.5px}
 .act-bar button:disabled{opacity:.38;cursor:not-allowed}
@@ -92,6 +97,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .deck-btn,.deck-wrap{width:48px;height:70px}
  .center-wrap{gap:10px;margin:2px 0 12px}
  .preview-mini{margin:2px 0}
+ .act-bar-wrap{gap:5px;margin:4px 0;max-width:100%}
+ .act-line{gap:5px}
+ .act-line-4 button,.act-line-3 button{padding:8px 4px;font-size:12px;border-width:2px;border-radius:8px}
  .act-bar{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0;max-width:100%}
  .act-bar button{min-width:0;padding:8px 5px;font-size:12px;border-width:2px;border-radius:8px}
  .hud-bar{gap:2px;margin:2px 0}
@@ -109,6 +117,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .card b{top:12px;left:5px;right:5px;height:28px;line-height:28px;font-size:15px}
  .deck-btn,.deck-wrap{width:44px;height:64px}
  .hand-row{max-height:18dvh;padding:8px 4px 2px 14px}
+ .act-bar-wrap{flex-direction:row;justify-content:center;gap:4px;max-width:100%}
+ .act-line{width:auto;flex:0 1 auto;gap:4px}
+ .act-line-4 button,.act-line-3 button{flex:0 0 auto;min-width:0;padding:6px 8px;font-size:11px}
  .act-bar{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:100%}
  .act-bar button{padding:6px 4px;font-size:11px}
 }
@@ -301,7 +312,7 @@ function card(f,side,fn,cls){const e=el(fn?'button':'div','',fn,'card '+(side?'d
  const t=SYM[f.v]||f.v;e.style.color=COL[side][f.c]||(side?'#fff':'#222');e.style.setProperty('--c',COL[side][f.c]||'#222');e.title=f.v+(f.c?' '+f.c:'');
  e.append(el('i',t),el('b',t),el('small',SYM[f.v]?f.v:''),el('i',t,null,'r'));
  if(Object.hasOwn(ICON,f.v))e.querySelectorAll('i,b').forEach(x=>x.innerHTML='<svg viewBox="0 0 24 24"><path d="'+ICON[f.v]+'"/></svg>');return e}
-function pile(list,side){const d=el('div','',null,'pile');list.forEach((f,k)=>{const c=card(f,side);c.style.transform='rotate('+(k-(list.length-1)/2)*7+'deg)';d.append(c)});return d}
+function pile(list,side){const d=el('div','',null,'pile');const n=list.length;list.forEach((f,k)=>{const c=card(f,side);const ang=(k-(n-1)/2)*(n>3?8:10);const dy=Math.abs(k-(n-1)/2)*3;c.style.transformOrigin='50% 90%';c.style.transform='translateY('+dy+'px) rotate('+ang+'deg)';c.style.zIndex=String(k+1);d.append(c)});return d}
 function colors(side,go){return row(el('b','Pilih warna:'),...Object.keys(COL[side]).map(k=>{const b=el('button',k,()=>go(k));b.style.background=COL[side][k];b.style.color='#fff';return b}))}
 function render(){
  const v=view;sound(v);document.body.className=v.side?'dark':'';
@@ -369,22 +380,33 @@ function render(){
  hud.append(el('h3',v.over?'Selesai':v.turn?'Giliran kamu':'Giliran '+v.who),
   el('p',(v.color?'Warna aktif: '+v.color+'. ':'Warna bebas. ')+v.msg));
  if(v.score)hud.append(el('span',v.score,null,'badge'));
- const handRow=row(...arrange(v.mine).map(([c,i])=>{const on=sel.includes(i),add=sel.length&&MULTI.test(c.v)&&c.v===v.mine[sel[0]].v,can=on||add||c.ok;
-  return card(c,v.side,can&&!v.over?()=>{sel=on?sel.filter(x=>x!==i):add?[...sel,i]:[i];render()}:null,on?'sel':can?'':'off')}));
+ const arranged=arrange(v.mine);
+ const unselected=arranged.filter(([,i])=>!sel.includes(i));
+ const selected=sel.map(i=>[v.mine[i],i]);
+ const handCards=[...unselected,...selected].map(([c,i])=>{
+  const sIdx=sel.indexOf(i),on=sIdx>=0,add=sel.length&&MULTI.test(c.v)&&c.v===v.mine[sel[0]].v,can=on||add||c.ok;
+  const elCard=card(c,v.side,can&&!v.over?()=>{sel=on?sel.filter(x=>x!==i):add?[...sel,i]:[i];render()}:null,on?'sel':can?'':'off');
+  if(on)elCard.style.zIndex=String(10+sIdx);
+  return elCard;
+ });
+ const handRow=row(...handCards);
  handRow.classList.add('hand-row');handRow.id='my-hand';
- const actRow=row(...acts);actRow.classList.add('act-bar');
+ let actRow;
+ if(!v.over&&acts.length===7){
+  const r1=row(...acts.slice(0,4));r1.className='act-line act-line-4';
+  const r2=row(...acts.slice(4));r2.className='act-line act-line-3';
+  actRow=el('div','','','act-bar-wrap');
+  actRow.append(r1,r2);
+ }else{
+  actRow=row(...acts);actRow.classList.add('act-bar');
+ }
 
  const orientBtn=el('button','Arah: '+({auto:'Bebas',portrait:'Tegak',landscape:'Miring'}[S.orient]||'Bebas'),()=>{
   const seqO=['auto','portrait','landscape'];
   S.orient=seqO[(seqO.indexOf(S.orient)+1)%seqO.length];
   applyOrient();render();
  });
- const kids=[table,hud];
- if(sel.length){const first=sel.findIndex(i=>v.mine[i].ok),o=first<0?sel:[sel[first],...sel.filter((_,k)=>k!==first)];
-  const prev=el('div','','','preview-mini');
-  prev.append(el('span','Turun:'),...o.map(i=>card(v.mine[i],v.side,null,'mini')));
-  kids.push(prev)}
- kids.push(handRow,actRow);
+ const kids=[table,hud,handRow,actRow];
  if(v.choose)kids.push(colors(v.side,col=>send({a:'color',col})));
  if(v.peek)kids.push(el('p','Kartu yang ditantang:'),row(...v.peek.map(f=>card(f,v.side,null,'mini'))));
  $.replaceChildren(...kids,row(el('button',mute?'Suara: mati':'Suara: nyala',()=>{mute=!mute;render()}),orientBtn,el('button','Aturan',openRules),el('button','Menu',()=>location.reload())));
