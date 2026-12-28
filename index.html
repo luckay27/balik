@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balik!</title>
+<style>
+:root{--bg:#e8eef2;--fg:#17202a;color-scheme:light}
+body.dark{--bg:#221b33;--fg:#f4efff;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Trebuchet MS",sans-serif;text-align:center}
+main{max-width:700px;margin:auto;padding:12px}
+h1{font-size:3rem;margin:.3em;transform:rotate(-4deg)}
+button,input,select{font:inherit;padding:9px 13px;margin:3px;border-radius:8px;border:2px solid var(--fg);background:var(--bg);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;margin:10px 0}
+.card{position:relative;width:64px;height:94px;border-radius:10px;border:2px solid #999;background:#fff;font-weight:bold;margin:0;padding:0}
+.card.d{background:#000;border-color:#ddd}
+.card i,.card b,.card small{position:absolute;font-style:normal;left:0;right:0}
+.card i{font-size:11px;padding:0 5px;text-align:left}.card i:first-child{top:3px}.card i.r{bottom:3px;transform:rotate(180deg)}
+.card b{top:21px;left:9px;right:9px;height:42px;line-height:42px;border-radius:50%;background:var(--c);color:#fff;text-shadow:0 1px 3px #000;font-size:23px}.card small{bottom:15px;font-size:9px}
+.wild b{background:conic-gradient(from 45deg,#d7263d 25%,#e0a100 0 50%,#3a9d23 0 75%,#1565c0 0)}
+.d.wild b{background:conic-gradient(from 45deg,#8b4fd9 25%,#ec4899 0 50%,#f07c1e 0 75%,#15804f 0)}
+.sel{outline:4px solid var(--fg);transform:translateY(-8px)}
+.mini{width:22px;height:32px;border-width:1px}.mini i,.mini small{display:none}.mini b{top:6px;left:1px;right:1px;height:18px;line-height:18px;font-size:9px}
+.off{opacity:.45}
+.card svg{width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.table{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"t t t" "l c r";gap:6px;align-items:center}
+.top{grid-area:t;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.left{grid-area:l;display:flex;flex-direction:column-reverse;gap:8px}.right{grid-area:r;display:flex;flex-direction:column;gap:8px}
+.mid{grid-area:c;padding:20px 8px}
+.player{max-width:150px;margin:auto;font-size:13px}.fan{display:flex;flex-wrap:wrap;justify-content:center;padding-left:10px}.fan .card{margin-left:-10px}
+</style></head><body><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const COL=[{merah:'#d7263d',kuning:'#e0a100','hijau daun':'#3a9d23',biru:'#1565c0'},{ungu:'#8b4fd9',pink:'#ec4899',oranye:'#f07c1e','hijau tua':'#15804f'}];
+const PTS={'+1':10,'+5':20,Putar:20,Lewat:20,Balik:20,'Lewat semua':30,Warna:40,'Warna +2':50,'Cabut warna':60};
+const LV=['Easy','Normal','Hard','Super hard'];
+const $=document.getElementById('app');
+let G,S={n:4,hand:7,mode:'empty',lv:1,see:1},seats=[],score=[],role='solo',conns=[],host,view,uno=false,sel=[],NAME='';
+try{NAME=localStorage.balikName||''}catch(e){}
+const clean=x=>String(x||'').trim().slice(0,12);
+function el(tag,text,fn,cls){const e=document.createElement(tag);e.textContent=text??'';if(fn)e.onclick=fn;if(cls)e.className=cls;return e}
+function row(...k){const d=el('div','',null,'row');d.append(...k);return d}
+function mix(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function faces(s){const f=[];for(const c in COL[s]){for(let i=0;i<2;i++)for(const v of [1,2,3,4,5,6,7,8,9,s?'+5':'+1','Putar',s?'Lewat semua':'Lewat','Balik'])f.push({c,v:String(v)})}
+ for(let i=0;i<4;i++)f.push({c:null,v:'Warna'},{c:null,v:s?'Cabut warna':'Warna +2'});return f}
+const face=c=>c[G.side], pileTop=()=>face(G.pile.at(-1)), seat=(p,k=1)=>{while(k--)do p=(p+G.dir+S.n)%S.n;while(G.out.includes(p));return p};
+
+function newRound(){
+ const D=mix(faces(1)),dealer=Math.random()*S.n|0;
+ G={out:[],deck:mix(faces(0).map((l,i)=>[l,D[i]])),pile:[],hands:[],side:0,dir:1,turn:(dealer+1)%S.n,color:null,choose:false,pending:null,drawn:null,open:null,over:null,peek:null,lack:[],msg:seats[dealer].name+' jadi bandar.'};
+ for(let p=0;p<S.n;p++){G.hands[p]=[];draw(p,S.hand)}
+ let c=G.deck.pop();while(c[0].v==='Warna +2'){G.deck.unshift(c);c=G.deck.pop()}
+ G.pile=[c];G.color=c[0].c;const v=c[0].v;
+ if(v==='+1'){draw(G.turn,1);G.turn=seat(G.turn)}
+ if(v==='Lewat')G.turn=seat(G.turn);
+ if(v==='Putar'){G.dir=-1;G.turn=dealer}
+ if(v==='Balik'){flip();G.choose=!G.color}
+ if(v==='Warna')G.choose=true;
+}
+function draw(p,n){const got=[];while(n--){if(!G.deck.length){const t=G.pile.pop();G.deck=mix(G.pile);G.pile=[t]}if(!G.deck.length)break;const c=G.deck.pop();G.hands[p].push(c);got.push(c)}if(got.length)G.lack[p]=null;return got}
+function drawColor(p,col){let c,n=0;do{c=draw(p,1)[0]}while(c&&face(c).c!==col&&++n<5)}
+function flip(){G.side^=1;G.pile.reverse();G.deck.reverse();G.color=pileTop().c;G.lack=[]}
+function legal(c){const f=face(c),t=pileTop();if(G.drawn&&c!==G.drawn)return false;return !f.c||!G.color||f.c===G.color||(!!t.c&&f.v===t.v)}
+function checkWin(){if(G.pending||G.over)return;
+ const done=G.hands.map((h,i)=>i).filter(i=>!G.hands[i].length&&!G.out.includes(i));
+ if(S.mode==='points'){const w=done[0];if(w===undefined)return;
+  const pts=G.hands.flat().reduce((s,c)=>s+(PTS[face(c).v]||+face(c).v),0);score[w]+=pts;G.over={w,pts,match:score[w]>=500};return}
+ done.forEach(i=>{G.out.push(i);G.msg+=' '+seats[i].name+' habis, peringkat '+G.out.length+'.'});
+ const left=seats.map((_,i)=>i).filter(i=>!G.out.includes(i));
+ if(left.length<2){G.out.push(...left);G.over={w:G.out[0],pts:0,match:true}}
+ else if(!G.choose&&G.out.includes(G.turn))G.turn=seat(G.turn)}
+function act(p,m){
+ if(!m)return;
+ if(m.a==='next'){if(G.over&&p===0){if(G.over.match)score=seats.map(()=>0);newRound()}return}
+ if(G.over)return;
+ if(m.a==='catch'){const o=G.open;if(o!==null&&o!==p){draw(o,2);G.open=null;G.msg=seats[o].name+' lupa bilang "UNO!!!", ambil 2.'}return}
+ if(p!==G.turn)return;
+ G.peek=null;
+ if(G.choose){if(m.a==='color'&&Object.hasOwn(COL[G.side],m.col)){G.color=m.col;G.choose=false;G.msg=seats[p].name+' pilih '+m.col+'.';if(G.after!=null){G.turn=G.after;G.after=null}}return}
+ if(G.pending){
+  if(m.a!=='accept'&&m.a!=='challenge')return;
+  const {by,guilty,type,col,hand}=G.pending,dare=m.a==='challenge',v=dare&&guilty?by:p;
+  if(type==='Warna +2')draw(v,dare&&!guilty?4:2);else{drawColor(v,col);if(dare&&!guilty)draw(v,2)}
+  if(dare)G.peek={to:p,cards:hand};
+  G.msg=dare?seats[p].name+(guilty?' menang tantangan.':' kalah tantangan.'):seats[p].name+' ambil kartu.';
+  if(v===p)G.turn=seat(p);
+  G.pending=null;G.open=null;checkWin();return;
+ }
+ if(m.a==='draw'&&!G.drawn){G.open=null;G.lack[p]=G.color;const keep=G.lack[p],c=draw(p,1)[0];G.lack[p]=keep;G.msg=seats[p].name+' ambil 1 kartu.';G.turn=seat(p);return}
+ if(m.a==='pass'&&G.drawn){G.drawn=null;G.turn=seat(p);return}
+ if(m.a!=='play')return;
+ const c=G.hands[p][m.i];if(!c||!legal(c))return;
+ const f=face(c);if(!f.c&&!Object.hasOwn(COL[G.side],m.col))return;
+ const guilty=!!G.color&&G.hands[p].some(x=>x!==c&&face(x).c===G.color);
+ const more=!G.drawn&&+f.v&&Array.isArray(m.more)?[...new Set(m.more)].map(i=>G.hands[p][i]).filter(x=>x&&x!==c&&face(x).v===f.v):[];
+ const set=[c,...more];G.hands[p]=G.hands[p].filter(x=>!set.includes(x));G.pile.push(...set);G.drawn=null;G.open=null;G.color=face(set.at(-1)).c||m.col;
+ G.msg=seats[p].name+' main '+f.v+(set.length>1?' x'+set.length+' ('+set.map(x=>face(x).c).join(', ')+')':f.c?' '+f.c:', pilih '+m.col)+'.';
+ if(G.hands[p].length===1){if(m.uno)G.msg+=' UNO!!!';else G.open=p}
+ const o=seat(p);let next=o;G.tried=false;
+ if(f.v==='+1'||f.v==='+5'){draw(o,+f.v);next=seat(p,2)}
+ if(f.v==='Lewat')next=seat(p,2);
+ if(f.v==='Lewat semua')next=G.hands[p].length||S.mode==='points'?p:seat(p);
+ if(f.v==='Putar'){G.dir*=-1;next=seat(p)}
+ if(f.v==='Balik'){flip();if(!G.color){G.choose=true;G.after=next;next=p}}
+ if(f.v==='Warna +2'||f.v==='Cabut warna')G.pending={type:f.v,by:p,guilty,col:m.col,hand:G.hands[p].map(x=>({...face(x)}))};
+ G.turn=next;checkWin();
+}
+
+function botMove(p){
+ const L=S.lv,h=G.hands[p],nx=seat(p),danger=G.hands[nx].length<=2;
+ const count=k=>h.filter(c=>face(c).c===k).length;
+ const cols=Object.keys(COL[G.side]).sort((a,b)=>count(b)-count(a)+(L>2?(G.lack[nx]===b)-(G.lack[nx]===a):0));
+ const col=L?cols[0]:cols[Math.random()*4|0];
+ if(G.choose)return{a:'color',col};
+ if(G.pending){const n=G.hands[G.pending.by].length;
+  return{a:Math.random()<[0,.15,Math.min(.6,n/14),Math.min(.7,n/11)][L]?'challenge':'accept'}}
+ const value=i=>{const c=h[i],f=face(c);if(!L)return Math.random();
+  let s=f.c?10+count(f.c):1;
+  if(L>1){s+=(PTS[f.v]||+f.v)/(f.c?10:100);if(danger&&/\+|Lewat|Cabut/.test(f.v))s+=30;
+   if((f.v==='Warna +2'||f.v==='Cabut warna')&&h.some(x=>x!==c&&face(x).c===G.color))s-=8}
+  if(L>2){if(f.c&&G.lack[nx]===f.c)s+=8;
+   if(f.v==='Balik'&&S.see){const back=G.hands.filter((_,j)=>j!==p).flat().map(x=>x[G.side^1]);
+    s+=(back.filter(x=>!x.c||x.v.startsWith('+')).length/back.length<.2?4:-4)}}
+  return s};
+ const ok=h.map((_,i)=>i).filter(i=>legal(h[i])).map(i=>[value(i),i]).sort((a,b)=>b[0]-a[0]);
+ if(!ok.length)return{a:G.drawn?'pass':'draw'};
+ const i=ok[0][1],v=face(h[i]).v;
+ return{a:'play',i,more:L&&+v?h.map((_,j)=>j).filter(j=>j!==i&&face(h[j]).v===v):[],col,uno:Math.random()<[.5,.8,.95,1][L]};
+}
+function tick(){
+ if(G.over)return;
+ if(G.open!==null&&!G.tried){const b=seats.findIndex((s,i)=>s.bot&&i!==G.open);
+  if(b>=0){G.tried=true;if(Math.random()<[.1,.4,.75,1][S.lv]){act(b,{a:'catch'});return update()}}}
+ if(seats[G.turn].bot){act(G.turn,botMove(G.turn));update()}
+}
+function snap(p){
+ const mine=G.turn===p&&!G.over;
+ return{seq,dir:G.dir,side:G.side,top:pileTop(),color:G.color,msg:G.msg,mine:G.hands[p].map(c=>({...face(c),ok:mine&&!G.pending&&!G.choose&&legal(c)})),
+ others:Array.from({length:S.n-1},(_,k)=>(p+1+k)%S.n).map(i=>({name:seats[i].name,now:G.turn===i,back:G.hands[i].map(c=>S.see?c[G.side^1]:null)})),
+ turn:mine,who:seats[G.turn].name,choose:mine&&G.choose,pending:mine&&!!G.pending,drawn:!!G.drawn,canCatch:G.open!==null&&G.open!==p,
+ peek:G.peek&&G.peek.to===p?G.peek.cards:null,host:p===0,
+ score:S.mode==='points'?seats.map((s,i)=>s.name+' '+score[i]).join(', '):'',
+ over:G.over&&{win:G.over.w===p,name:seats[G.over.w].name,pts:G.over.pts,match:G.over.match,points:S.mode==='points',board:S.mode==='points'?seats.map((s,i)=>[score[i],s.name]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]+'  '+x[0]+' poin'):G.out.map(i=>seats[i].name),rank:S.mode==='points'?'':G.out.map((i,k)=>(k+1)+'. '+seats[i].name).join(', ')}}}
+function update(){
+ seq++;
+ view=snap(0);render();
+ conns.forEach((c,i)=>c.open&&c.send(snap(i+1)));
+ clearTimeout(tick.t);tick.t=setTimeout(tick,1500);
+}
+function send(m){if(role==='guest')host.send(m);else{act(0,m);update()}}
+
+const ICON={Putar:'M5 10a7 7 0 0 1 12-3M17 3v4h-4M19 14a7 7 0 0 1-12 3M7 21v-4h4',Lewat:'M12 4a8 8 0 1 0 .1 0M6.5 6.5l11 11','Lewat semua':'M12 4a8 8 0 1 1-7 4M4 3v5h5M9 9l6 6M15 9l-6 6',Balik:'M4 3h9v5M4 3v13h7M11 8h9v13h-9z','Cabut warna':'M12 3l9 4-9 4-9-4zM3 12l9 4 9-4M3 17l9 4 9-4'};
+const SYM={Putar:'⇄',Lewat:'⊘','Lewat semua':'⊘⊘',Balik:'↻',Warna:'★','Warna +2':'+2','Cabut warna':'★?'};
+function card(f,side,fn,cls){const e=el(fn?'button':'div','',fn,'card '+(side?'d ':'')+(f&&!f.c?'wild ':'')+(cls||''));if(!f)return e;
+ const t=SYM[f.v]||f.v;e.style.color=COL[side][f.c]||(side?'#fff':'#222');e.style.setProperty('--c',COL[side][f.c]||'#222');e.title=f.v+(f.c?' '+f.c:'');
+ e.append(el('i',t),el('b',t),el('small',SYM[f.v]?f.v:''),el('i',t,null,'r'));
+ if(Object.hasOwn(ICON,f.v))e.querySelectorAll('i,b').forEach(x=>x.innerHTML='<svg viewBox="0 0 24 24"><path d="'+ICON[f.v]+'"/></svg>');return e}
+function colors(side,go){return row(el('b','Pilih warna:'),...Object.keys(COL[side]).map(k=>{const b=el('button',k,()=>go(k));b.style.background=COL[side][k];b.style.color='#fff';return b}))}
+function render(){
+ const v=view;sound(v);document.body.className=v.side?'dark':'';
+ const play=(c,i)=>{const go=col=>{send({a:'play',i,col,uno});uno=false};if(+c.v&&!v.drawn&&v.mine.filter(x=>x.v===c.v).length>1){sel=[i];return render()}if(c.c)return go();$.append(colors(v.side,go))};
+ if(!v.turn)sel=[];
+ const toggle=i=>{sel=sel.includes(i)?sel.filter(x=>x!==i):[...sel,i];render()};
+ const acts=[];
+ if(v.over){const o=v.over;acts.push(el('b',(o.win?'Kamu':o.name)+' menang'+(o.points?', +'+o.pts+' poin':'')+'.'+(o.match?' Game selesai!':'')+(o.rank?' Peringkat: '+o.rank:'')),el('button','Bagikan hasil',share));
+  if(v.host)acts.push(el('button',o.match?'Main lagi':'Ronde berikutnya',()=>send({a:'next'})))}
+ else{
+  if(v.pending)acts.push(el('button','Terima',()=>send({a:'accept'})),el('button','Tantang',()=>send({a:'challenge'})));
+  else if(v.turn&&!v.choose)acts.push(v.drawn?el('button','Lewati',()=>send({a:'pass'})):el('button','Ambil kartu',()=>send({a:'draw'})));
+  acts.push(el('button',uno?'"UNO!!!" siap ✓':'Bilang "UNO!!!"',()=>{uno=!uno;render()}));
+  if(v.canCatch)acts.push(el('button','Tangkap!',()=>send({a:'catch'})));
+ }
+  if(sel.length)acts.push(el('button','Keluarkan '+sel.length+' kartu',()=>{const first=sel.findIndex(i=>v.mine[i].ok);if(first<0)return alert('Salah satu kartu harus cocok dengan kartu di meja.');
+   const[i,...more]=[sel[first],...sel.filter((_,k)=>k!==first)];sel=[];send({a:'play',i,more,uno});uno=false}),el('button','Batal',()=>{sel=[];render()}));
+ const n=v.others.length,a=n<2?0:Math.max(1,Math.floor(n/3)),mid=el('div','',null,'mid');
+ const zone=(cls,list)=>{const z=el('div','',null,cls);list.forEach(o=>{const box=el('div','',null,'player'),fan=el('div','',null,'fan');fan.append(...o.back.map(f=>card(f,v.side^1,null,'mini')));
+  box.append(el(o.now?'b':'div',(o.now?'▶ ':'')+o.name+' ('+o.back.length+')'),fan);z.append(box)});return z};
+ mid.append(card(v.top,v.side),el('div',v.dir>0?'↻ Searah jarum jam':'↺ Berlawanan jarum jam'));
+ const table=el('div','',null,'table');table.append(zone('left',v.others.slice(0,a)),zone('top',v.others.slice(a,n-a)),mid,zone('right',v.others.slice(n-a)));
+ const kids=[el('p',v.score),table,el('p',(v.color?'Warna aktif: '+v.color+'. ':'Warna bebas. ')+v.msg),
+  el('h3',v.over?'Selesai':v.turn?'Giliran kamu':'Giliran '+v.who),
+  row(...v.mine.map((c,i)=>{if(!sel.length)return card(c,v.side,c.ok?()=>play(c,i):null,c.ok?'':'off');
+   const same=c.v===v.mine[sel[0]].v;return card(c,v.side,same?()=>toggle(i):null,sel.includes(i)?'sel':same?'':'off')})),row(...acts)];
+ if(v.choose)kids.push(colors(v.side,col=>send({a:'color',col})));
+ if(v.peek)kids.push(el('p','Kartu yang ditantang:'),row(...v.peek.map(f=>card(f,v.side,null,'mini'))));
+ $.replaceChildren(...kids,row(el('button',mute?'Suara: mati':'Suara: nyala',()=>{mute=!mute;render()}),el('button','Menu',()=>location.reload())));
+}
+let ac,mute=false,last={},seq=0;
+document.onclick=()=>{const A=window.AudioContext||window.webkitAudioContext;if(!ac&&A)ac=new A();if(ac&&ac.state==='suspended')ac.resume()};
+function beep(notes,type='triangle'){if(!ac||mute)return;notes.forEach((hz,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;
+ o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.11)})}
+function sound(v){if(v.seq===last.seq)return;
+ if(v.over&&!last.over)beep(v.over.win?[523,659,784,1047]:[392,330,262]);
+ else if(v.side!==last.side)beep([200,400,800,400],'square');
+ else if(v.msg.includes('UNO!!!'))beep([880,880,1175],'square');
+ else if(/ambil|tantangan/.test(v.msg)&&v.msg!==last.msg)beep([220,180],'sawtooth');
+ else if(v.msg!==last.msg)beep([600]);
+ if(v.turn&&!last.turn&&!v.over)setTimeout(()=>beep([700,940],'sine'),350);
+ last=v}
+function poster(){const o=view.over,c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,1080,1350);x.fillStyle='#221b33';x.beginPath();x.moveTo(0,620);x.lineTo(1080,400);x.lineTo(1080,1350);x.lineTo(0,1350);x.fill();
+ ['#d7263d','#e0a100','#3a9d23','#1565c0','#8b4fd9','#ec4899','#f07c1e','#15804f'].forEach((k,i)=>{x.fillStyle=k;x.beginPath();x.arc(100+i*126,70,40,0,7);x.fill()});
+ x.textAlign='center';const text=(t,y,size,col)=>{x.fillStyle=col;x.font='bold '+size+'px Trebuchet MS, sans-serif';x.fillText(t,540,y,980)};
+ text('Balik!',270,150,'#17202a');text(o.match?'Juaranya':'Pemenang ronde',370,48,'#17202a');text(o.name,500,110,'#17202a');
+ o.board.forEach((t,i)=>text((i+1)+'.  '+t,700+i*56,44,i?'#f4efff':'#ffd23f'));
+ text(new Date().toLocaleDateString('id-ID')+'   '+location.host,1300,32,'#f4efff');return c}
+function share(){const c=poster();c.toBlob(async b=>{
+ const file=new File([b],'balik-hasil.png',{type:'image/png'}),link=location.href.split('?')[0];
+ try{if(navigator.canShare&&navigator.canShare({files:[file]}))return await navigator.share({files:[file],text:'Main Balik! di '+link})}catch(e){if(e.name==='AbortError')return}
+ const img=el('img');img.src=c.toDataURL();img.alt='Poster hasil';img.style.width='100%';
+ const a=el('a','Simpan gambar');a.href=img.src;a.download=file.name;$.append(img,row(a))})}
+function start(){const used=[];seats=Array.from({length:S.n},(_,i)=>{const human=i===0||i<=conns.length;
+  let name=i===0?NAME||(role==='solo'?'Kamu':'Host'):human?conns[i-1].nick||'Pemain '+(i+1):'Bot '+i;
+  while(used.includes(name))name+=' '+(i+1);used.push(name);return{name,bot:!human}});score=seats.map(()=>0);newRound();update()}
+function status(t,...k){$.replaceChildren(el('h1','Balik!'),el('p',t),...k,row(el('button','Menu',()=>location.reload())))}
+function room(){
+ role='host';const code=Math.random().toString(36).slice(2,7).toUpperCase(),peer=new Peer('balik27-'+code);let started=false;
+ const lobby=()=>status('Kode room: '+code+'. Teman masuk: '+conns.length+(conns.length?' ('+conns.map(c=>c.nick||'...').join(', ')+')':'')+' (maks '+(S.n-1)+'). Kursi kosong diisi bot.',el('button','Mulai',()=>{if(conns.length){started=true;start()}}));
+ status('Membuat room...');setTimeout(()=>{if(!peer.open)status('Belum bisa nyambung ke server room. Coba buka dari GitHub Pages atau ganti jaringan.')},10000);peer.on('open',lobby);peer.on('error',e=>status('Koneksi gagal ('+e.type+').'));
+ peer.on('connection',c=>c.on('open',()=>{
+  if(started||conns.length>=S.n-1)return c.close();
+  conns.push(c);lobby();c.send({wait:true});
+  c.on('data',d=>{const p=conns.indexOf(c)+1;if(d&&typeof d.name==='string'){if(!started){c.nick=clean(d.name);lobby()}return}if(started&&d&&d.a!=='next'){act(p,d);update()}});
+  c.on('close',()=>{if(!started){conns.splice(conns.indexOf(c),1);lobby()}else{const s=seats[conns.indexOf(c)+1];s.bot=true;s.name+=' (bot)';update()}});
+ }));
+}
+function join(code){
+ role='guest';status('Menyambungkan...');const peer=new Peer();
+ peer.on('error',e=>status('Gagal gabung ('+e.type+'). Cek kodenya.'));
+ peer.on('open',()=>{host=peer.connect('balik27-'+code,{reliable:true});
+  host.on('open',()=>host.send({name:NAME}));
+  host.on('data',d=>{if(d.wait)status('Sudah masuk. Tunggu host mulai.');else{view=d;render()}});
+  host.on('close',()=>status('Room ditutup atau penuh.'))});
+}
+function pick(label,key,opts){const s=el('select');opts.forEach(([v,t])=>{const o=el('option',t);o.value=v;s.append(o)});s.value=S[key];
+ s.onchange=()=>{S[key]=key==='mode'?s.value:+s.value;menu()};return row(el('label',label),s)}
+function menu(){
+ const max=S.hand===15?6:10;S.n=Math.min(S.n,max);
+ const code=el('input');code.placeholder='Kode teman';
+ const nick=el('input');nick.placeholder='Nama kamu';nick.maxLength=12;nick.value=NAME;nick.oninput=()=>{NAME=clean(nick.value);try{localStorage.balikName=NAME}catch(e){}};
+ $.replaceChildren(el('h1','Balik!'),row(nick),
+  pick('Jumlah pemain','n',Array.from({length:max-1},(_,i)=>[i+2,i+2])),
+  pick('Kartu awal','hand',[[7,7],[10,10],[15,'15 (maks 6 pemain)']]),
+  pick('Level bot','lv',LV.map((t,i)=>[i,t])),
+  row(el('button','Lawan bot',start),el('button','Buat room teman',room)),
+  row(code,el('button','Gabung',()=>{const k=code.value.trim().toUpperCase();if(k)join(k)})));
+}
+menu();
+</script></body></html>
