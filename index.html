@@ -5,7 +5,35 @@
 <style>
 :root{--bg:#e8eef2;--fg:#17202a;color-scheme:light}
 body.dark{--bg:#221b33;--fg:#f4efff;color-scheme:dark}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Trebuchet MS",sans-serif;text-align:center}
+body{margin:0;min-height:100dvh;background:
+ radial-gradient(circle at 12% 14%,rgba(215,38,61,.16),transparent 42%),
+ radial-gradient(circle at 88% 18%,rgba(21,101,192,.16),transparent 44%),
+ radial-gradient(circle at 50% 95%,rgba(58,157,35,.14),transparent 48%),
+ var(--bg);color:var(--fg);font:16px/1.4 "Trebuchet MS",sans-serif;text-align:center;overflow-x:hidden}
+body.dark{background:
+ radial-gradient(circle at 14% 16%,rgba(139,79,217,.28),transparent 44%),
+ radial-gradient(circle at 86% 20%,rgba(236,72,153,.20),transparent 44%),
+ radial-gradient(circle at 50% 95%,rgba(240,124,30,.18),transparent 48%),
+ var(--bg)}
+.top-stripe{position:fixed;top:0;left:0;right:0;height:6px;display:flex;z-index:20;pointer-events:none}
+.top-stripe i{flex:1}
+.menu-shell{position:relative;margin:22px auto 28px;padding:26px 20px 24px;border-radius:24px;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid rgba(23,32,42,.12);box-shadow:0 16px 40px rgba(0,0,0,.12);overflow:hidden}
+body.dark .menu-shell{background:rgba(34,27,51,.78);border-color:rgba(244,239,255,.16);box-shadow:0 18px 46px rgba(0,0,0,.42)}
+.menu-hero{position:relative;z-index:2;margin-bottom:14px}
+.menu-tag{display:inline-block;font-size:12px;font-weight:bold;letter-spacing:.6px;padding:4px 12px;border-radius:99px;background:rgba(139,79,217,.14);border:1px solid rgba(139,79,217,.35);margin-bottom:6px}
+body.dark .menu-tag{background:rgba(255,210,63,.16);border-color:rgba(255,210,63,.45);color:#ffd23f}
+.menu-sub{margin:4px 0 0;font-size:14px;opacity:.82}
+.menu-deck{position:relative;z-index:2;display:flex;flex-direction:column;gap:8px;max-width:440px;margin:14px auto 0}
+.menu-deck .row{margin:4px 0}
+.menu-deck label{min-width:112px;text-align:left;font-weight:bold;font-size:14px}
+.menu-deck input,.menu-deck select{flex:1;min-width:140px;background:rgba(255,255,255,.85)}
+body.dark .menu-deck input,body.dark .menu-deck select{background:rgba(20,15,36,.75)}
+.btn-primary{background:linear-gradient(135deg,#d7263d,#8b4fd9)!important;color:#fff!important;border-color:transparent!important;font-weight:bold;box-shadow:0 6px 18px rgba(139,79,217,.32)}
+.btn-accent{background:linear-gradient(135deg,#1565c0,#15804f)!important;color:#fff!important;border-color:transparent!important;font-weight:bold}
+.menu-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.fcard{position:absolute;width:54px;height:78px;border-radius:9px;border:2px solid rgba(255,255,255,.55);font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:0 10px 22px rgba(0,0,0,.2);opacity:.26;animation:floatCard 7s ease-in-out infinite}
+.fcard.d{background:#12101a;border-color:rgba(255,255,255,.32)}
+@keyframes floatCard{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-10px) rotate(calc(var(--r,0deg) + 5deg))}}
 main{max-width:700px;margin:auto;padding:12px}
 h1{font-size:3rem;margin:.3em;transform:rotate(-4deg)}
 button,input,select{font:inherit;padding:9px 13px;margin:3px;border-radius:8px;border:2px solid var(--fg);background:var(--bg);color:var(--fg);cursor:pointer}
@@ -45,7 +73,12 @@ body.dark .deck-btn span{text-shadow:none}
 .fly-card{position:fixed;z-index:999;pointer-events:none;transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .38s ease}
 .badge{display:inline-block;padding:4px 10px;border-radius:99px;border:2px solid var(--fg);font-weight:bold;margin:4px}
 .room-code{font-size:2rem;font-weight:bold;letter-spacing:4px;margin:6px 0}
-</style></head><body><main id="app"></main>
+</style></head><body>
+<div class="top-stripe" aria-hidden="true">
+ <i style="background:#d7263d"></i><i style="background:#e0a100"></i><i style="background:#3a9d23"></i><i style="background:#1565c0"></i>
+ <i style="background:#8b4fd9"></i><i style="background:#ec4899"></i><i style="background:#f07c1e"></i><i style="background:#15804f"></i>
+</div>
+<main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const COL=[{merah:'#d7263d',kuning:'#e0a100',hijau:'#3a9d23',biru:'#1565c0'},{ungu:'#8b4fd9',pink:'#ec4899',oranye:'#f07c1e',hijau:'#15804f'}];
@@ -466,17 +499,53 @@ function join(code){
 }
 function pick(label,key,opts){const s=el('select');opts.forEach(([v,t])=>{const o=el('option',t);o.value=v;s.append(o)});s.value=S[key];
  s.onchange=()=>{S[key]=key==='mode'?s.value:+s.value;menu()};return row(el('label',label),s)}
+let menuDark=false;
 function menu(){
+ document.body.className=menuDark?'dark':'';
  const max=S.hand===15?6:10;S.n=Math.min(S.n,max);
- const code=el('input');code.placeholder='Kode teman';code.maxLength=5;
+ const code=el('input');code.placeholder='Kode teman (5 huruf)';code.maxLength=5;
  code.oninput=()=>{code.value=code.value.toUpperCase()};
  const nick=el('input');nick.placeholder='Nama kamu';nick.maxLength=12;nick.value=NAME;nick.oninput=()=>{NAME=clean(nick.value);try{localStorage.balikName=NAME}catch(e){}};
- $.replaceChildren(el('h1','Balik!'),row(nick),
+
+ const deco=el('div','','','menu-deco');
+ const minis=[
+  ['+2','#d7263d','6%','8%','-16deg',false],
+  ['⇄','#8b4fd9','10%','82%','18deg',true],
+  ['★','#e0a100','74%','6%','14deg',false],
+  ['+5','#15804f','76%','84%','-14deg',true]
+ ];
+ minis.forEach(([sym,bg,top,left,rot,dark],idx)=>{
+  const m=el('div',sym,null,'fcard'+(dark?' d':''));
+  m.style.cssText='background:'+bg+';top:'+top+';left:'+left+';--r:'+rot+';animation-delay:'+(idx*.9)+'s';
+  deco.append(m);
+ });
+
+ const hero=el('div','','','menu-hero');
+ hero.append(
+  el('div','2–10 PEMAIN • TERANG & GELAP',null,'menu-tag'),
+  el('h1','Balik!'),
+  el('p','Sisi terang bisa jadi gelap dalam sekejap. Tumpuk kartu, balik arah, dan menang!',null,'menu-sub')
+ );
+
+ const soloBtn=el('button','Lawan bot',start,'btn-primary');
+ const roomBtn=el('button','Buat room teman',room,'btn-accent');
+ const joinBtn=el('button','Gabung',()=>{const k=code.value.trim().toUpperCase();if(k)join(k)});
+ const themeBtn=el('button',menuDark?'Tema: Gelap':'Tema: Terang',()=>{menuDark=!menuDark;menu()});
+
+ const deck=el('div','','','menu-deck');
+ deck.append(
+  row(el('label','Nama panggilan'),nick),
   pick('Jumlah pemain','n',Array.from({length:max-1},(_,i)=>[i+2,i+2])),
   pick('Kartu awal','hand',[[7,7],[10,10],[15,'15 (maks 6 pemain)']]),
   pick('Level bot','lv',LV.map((t,i)=>[i,t])),
-  row(el('button','Lawan bot',start),el('button','Buat room teman',room)),
-  row(code,el('button','Gabung',()=>{const k=code.value.trim().toUpperCase();if(k)join(k)})));
+  row(soloBtn,roomBtn),
+  row(code,joinBtn),
+  row(themeBtn)
+ );
+
+ const shell=el('div','','','menu-shell');
+ shell.append(deco,hero,deck);
+ $.replaceChildren(shell);
 }
 menu();
 </script></body></html>
