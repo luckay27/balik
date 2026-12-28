@@ -17,7 +17,7 @@ body.dark{background:
  var(--bg)}
 .top-stripe{position:fixed;top:0;left:0;right:0;height:6px;display:flex;z-index:20;pointer-events:none}
 .top-stripe i{flex:1}
-.menu-shell{position:relative;margin:22px auto 28px;padding:26px 20px 24px;border-radius:24px;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid rgba(23,32,42,.12);box-shadow:0 16px 40px rgba(0,0,0,.12);overflow:hidden}
+.menu-shell{position:relative;margin:12px auto 18px;padding:20px 18px;border-radius:24px;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid rgba(23,32,42,.12);box-shadow:0 16px 40px rgba(0,0,0,.12);overflow:hidden}
 body.dark .menu-shell{background:rgba(34,27,51,.78);border-color:rgba(244,239,255,.16);box-shadow:0 18px 46px rgba(0,0,0,.42)}
 .menu-hero{position:relative;z-index:2;margin-bottom:14px}
 .menu-tag{display:inline-block;font-size:12px;font-weight:bold;letter-spacing:.6px;padding:4px 12px;border-radius:99px;background:rgba(139,79,217,.14);border:1px solid rgba(139,79,217,.35);margin-bottom:6px}
@@ -34,9 +34,9 @@ body.dark .menu-deck input,body.dark .menu-deck select{background:rgba(20,15,36,
 .fcard{position:absolute;width:54px;height:78px;border-radius:9px;border:2px solid rgba(255,255,255,.55);font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:0 10px 22px rgba(0,0,0,.2);opacity:.26;animation:floatCard 7s ease-in-out infinite}
 .fcard.d{background:#12101a;border-color:rgba(255,255,255,.32)}
 @keyframes floatCard{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-10px) rotate(calc(var(--r,0deg) + 5deg))}}
-main{max-width:700px;margin:auto;padding:12px}
-h1{font-size:3rem;margin:.3em;transform:rotate(-4deg)}
-button,input,select{font:inherit;padding:9px 13px;margin:3px;border-radius:8px;border:2px solid var(--fg);background:var(--bg);color:var(--fg);cursor:pointer}
+main{max-width:960px;margin:auto;padding:8px 10px 16px}
+h1{font-size:2.5rem;margin:.2em;transform:rotate(-4deg)}
+button,input,select{font:inherit;padding:7px 11px;margin:2px;border-radius:8px;border:2px solid var(--fg);background:var(--bg);color:var(--fg);cursor:pointer}
 input{cursor:text;text-align:center}
 button:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;margin:10px 0}
@@ -51,9 +51,38 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .mini{width:22px;height:32px;border-width:1px;cursor:default}.mini i,.mini small{display:none}.mini b{top:6px;left:1px;right:1px;height:18px;line-height:18px;font-size:9px}
 .off{opacity:.45;cursor:default}
 .card svg{width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.table{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"t t t" "l c r";gap:6px;align-items:center}
-.top{grid-area:t;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.left{grid-area:l;display:flex;flex-direction:column-reverse;gap:8px}.right{grid-area:r;display:flex;flex-direction:column;gap:8px}
-.mid{grid-area:c;padding:20px 8px}
+.table{display:grid;grid-template-columns:minmax(90px,1fr) auto minmax(90px,1fr);grid-template-areas:"t t t" "l c r";gap:4px;align-items:center}
+.top{grid-area:t;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.left{grid-area:l;display:flex;flex-direction:column-reverse;gap:6px}.right{grid-area:r;display:flex;flex-direction:column;gap:6px}
+.mid{grid-area:c;padding:8px 6px}
+.mid p,.mid div{margin:2px 0;font-size:13px}
+.hand-row{flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;padding:10px 8px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.hand-row .card{flex:0 0 auto}
+.hud-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:4px 0}
+.hud-bar h3{margin:0 6px;font-size:16px}
+.hud-bar p{margin:0;font-size:13px;opacity:.9}
+.preview-mini{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-left:4px}
+@media (max-width:600px){
+ .card{width:54px;height:80px}
+ .card b{top:17px;left:7px;right:7px;height:36px;line-height:36px;font-size:19px}
+ .deck-btn,.deck-wrap{width:54px;height:80px}
+ .row{margin:5px 0}
+}
+@media (orientation:landscape) and (max-height:540px){
+ main{max-width:100%;padding:4px 8px}
+ .table{grid-template-columns:140px 1fr 140px;grid-template-areas:"l c r";gap:4px}
+ .top{flex-direction:column;grid-area:unset}
+ .left{grid-area:l;flex-direction:column;max-height:52dvh;overflow-y:auto}
+ .right{grid-area:r;flex-direction:column;max-height:52dvh;overflow-y:auto}
+ .mid{grid-area:c;padding:4px}
+ .card{width:50px;height:74px}
+ .card b{top:15px;left:6px;right:6px;height:34px;line-height:34px;font-size:17px}
+ .deck-btn,.deck-wrap{width:50px;height:74px}
+}
+@media (min-width:768px){
+ main{max-width:980px}
+ .table{gap:10px}
+ .player{max-width:210px}
+}
 .player{max-width:150px;margin:auto;font-size:13px}.fan{display:flex;flex-wrap:wrap;justify-content:center;padding-left:10px}.fan .card{margin-left:-10px}
 .pile{display:flex;justify-content:center;padding:8px 8px 8px 34px}.pile .card{margin-left:-28px}
 .center-wrap{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0}
@@ -89,7 +118,7 @@ const MULTI=/^(\d|\+[15]|Warna \+2|Putar|Lewat|Lewat semua)$/;
 const PTS={'+1':10,'+5':20,Putar:20,Lewat:20,Balik:20,'Lewat semua':30,Warna:40,'Warna +2':50,'Cabut warna':60};
 const LV=['Easy','Normal','Hard','Super hard'];
 const $=document.getElementById('app');
-let G,S={n:4,hand:7,mode:'empty',lv:1,see:1},seats=[],score=[],role='solo',conns=[],host,peerObj,view,uno=false,sel=[],NAME='';
+let G,S={n:4,hand:7,mode:'empty',lv:1,see:1,orient:'auto'},seats=[],score=[],role='solo',conns=[],host,peerObj,view,uno=false,sel=[],NAME='';
 try{NAME=localStorage.balikName||''}catch(e){}
 const clean=x=>String(x||'').trim().slice(0,12);
 function el(tag,text,fn,cls){const e=document.createElement(tag);e.textContent=text??'';if(fn)e.onclick=fn;if(cls)e.className=cls;return e}
@@ -263,16 +292,27 @@ function render(){
  cw.append(deckWrap,acuanBox);
  mid.append(cw,el('div',v.dir>0?'↻ Searah jarum jam':'↺ Berlawanan jarum jam'));
  const table=el('div','',null,'table');table.append(zone('left',v.others.slice(0,a)),zone('top',v.others.slice(a,n-a)),mid,zone('right',v.others.slice(n-a)));
- const kids=[el('p',v.score),table,el('p',(v.color?'Warna aktif: '+v.color+'. ':'Warna bebas. ')+v.msg),
-  el('h3',v.over?'Selesai':v.turn?'Giliran kamu':'Giliran '+v.who),
-  row(...arrange(v.mine).map(([c,i])=>{const on=sel.includes(i),add=sel.length&&MULTI.test(c.v)&&c.v===v.mine[sel[0]].v,can=on||add||c.ok;
-   return card(c,v.side,can&&!v.over?()=>{sel=on?sel.filter(x=>x!==i):add?[...sel,i]:[i];render()}:null,on?'sel':can?'':'off')})),row(...acts)];
+ const hud=el('div','','','hud-bar');
+ hud.append(el('h3',v.over?'Selesai':v.turn?'Giliran kamu':'Giliran '+v.who),
+  el('p',(v.color?'Warna aktif: '+v.color+'. ':'Warna bebas. ')+v.msg));
+ if(v.score)hud.append(el('span',v.score,null,'badge'));
+ const handRow=row(...arrange(v.mine).map(([c,i])=>{const on=sel.includes(i),add=sel.length&&MULTI.test(c.v)&&c.v===v.mine[sel[0]].v,can=on||add||c.ok;
+  return card(c,v.side,can&&!v.over?()=>{sel=on?sel.filter(x=>x!==i):add?[...sel,i]:[i];render()}:null,on?'sel':can?'':'off')}));
+ handRow.classList.add('hand-row');handRow.id='my-hand';
+ const actRow=row(...acts);
+ if(sel.length){const first=sel.findIndex(i=>v.mine[i].ok),o=first<0?sel:[sel[first],...sel.filter((_,k)=>k!==first)];
+  const prev=el('span','','','preview-mini');
+  prev.append(el('span','Turun:'),...o.map(i=>card(v.mine[i],v.side,null,'mini')));
+  actRow.prepend(prev)}
+ const orientBtn=el('button','Arah: '+({auto:'Bebas',portrait:'Tegak',landscape:'Miring'}[S.orient]||'Bebas'),()=>{
+  const seqO=['auto','portrait','landscape'];
+  S.orient=seqO[(seqO.indexOf(S.orient)+1)%seqO.length];
+  applyOrient();render();
+ });
+ const kids=[table,hud,handRow,actRow];
  if(v.choose)kids.push(colors(v.side,col=>send({a:'color',col})));
  if(v.peek)kids.push(el('p','Kartu yang ditantang:'),row(...v.peek.map(f=>card(f,v.side,null,'mini'))));
- if(sel.length){const first=sel.findIndex(i=>v.mine[i].ok),o=first<0?sel:[sel[first],...sel.filter((_,k)=>k!==first)];
-  kids.splice(kids.length-1,0,el('div','Urutan turun (paling kanan di atas):'),pile(o.map(i=>v.mine[i]),v.side))}
- const handRow=kids[4];if(handRow)handRow.id='my-hand';
- $.replaceChildren(...kids,row(el('button',mute?'Suara: mati':'Suara: nyala',()=>{mute=!mute;render()}),el('button','Menu',()=>location.reload())));
+ $.replaceChildren(...kids,row(el('button',mute?'Suara: mati':'Suara: nyala',()=>{mute=!mute;render()}),orientBtn,el('button','Menu',()=>location.reload())));
  if(v.seq!==lastFlySeq){
   const findPlayerEl=nm=>{
    if(!nm)return'my-hand';
@@ -290,6 +330,13 @@ function render(){
  }
 }
 let ac,mute=false,last={},seq=0,lastSeqSide=null,lastFlySeq=-1;
+function applyOrient(){
+ try{
+  if(!screen.orientation||!screen.orientation.lock)return;
+  if(S.orient==='auto'){screen.orientation.unlock?.();return}
+  screen.orientation.lock(S.orient).catch(()=>{});
+ }catch(e){}
+}
 function flyCard(fromId,toId,f,side){
  const a=document.getElementById(fromId),b=document.getElementById(toId);
  if(!a||!b)return;
@@ -422,7 +469,7 @@ function start(){
   while(used.includes(name))name+=' '+(i+1);used.push(name);
   return{name,bot:!human};
  });
- score=seats.map(()=>0);newRound();update();
+ score=seats.map(()=>0);applyOrient();newRound();update();
 }
 function status(t,...k){$.replaceChildren(el('h1','Balik!'),el('p',t),...k,row(el('button','Menu',()=>location.reload())))}
 
@@ -538,6 +585,7 @@ function menu(){
   pick('Jumlah pemain','n',Array.from({length:max-1},(_,i)=>[i+2,i+2])),
   pick('Kartu awal','hand',[[7,7],[10,10],[15,'15 (maks 6 pemain)']]),
   pick('Level bot','lv',LV.map((t,i)=>[i,t])),
+  pick('Orientasi layar','orient',[['auto','Bebas (ikuti HP/tablet)'],['portrait','Portrait (jika didukung)'],['landscape','Landscape (jika didukung)']]),
   row(soloBtn,roomBtn),
   row(code,joinBtn),
   row(themeBtn)
