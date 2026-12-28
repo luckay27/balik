@@ -141,6 +141,18 @@ body.dark .deck-btn span{text-shadow:none}
 .fly-card{position:fixed;z-index:999;pointer-events:none;transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .38s ease}
 .badge{display:inline-block;padding:4px 10px;border-radius:99px;border:2px solid var(--fg);font-weight:bold;margin:4px}
 .room-code{font-size:2rem;font-weight:bold;letter-spacing:4px;margin:6px 0}
+.rules-backdrop{position:fixed;inset:0;background:rgba(10,8,18,.68);backdrop-filter:blur(4px);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.rules-modal{width:100%;max-width:540px;max-height:84dvh;overflow-y:auto;text-align:left;border-radius:20px;padding:18px 20px;background:var(--bg);color:var(--fg);border:2px solid var(--fg);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.rules-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-18px;background:var(--bg);padding:4px 0 10px;margin-bottom:8px;border-bottom:1px solid rgba(128,128,128,.25)}
+.rules-head h2{margin:0;font-size:1.25rem}
+.rules-modal h3{margin:14px 0 6px;font-size:1rem}
+.rules-modal ul{margin:4px 0 10px;padding-left:20px}
+.rules-modal li{margin:4px 0;font-size:13.5px}
+.rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.rules-box{padding:10px;border-radius:12px;border:1.5px solid rgba(128,128,128,.3);font-size:12.5px}
+.rules-box.dark-side{background:#12101a;color:#f4efff;border-color:rgba(255,255,255,.25)}
+.rules-box.light-side{background:#fff;color:#17202a;border-color:rgba(0,0,0,.18)}
+@media (max-width:600px){.rules-grid{grid-template-columns:1fr}}
 </style></head><body>
 <div class="top-stripe" aria-hidden="true">
  <i style="background:#d7263d"></i><i style="background:#e0a100"></i><i style="background:#3a9d23"></i><i style="background:#1565c0"></i>
@@ -367,7 +379,7 @@ function render(){
  const kids=[table,hud,handRow,actRow];
  if(v.choose)kids.push(colors(v.side,col=>send({a:'color',col})));
  if(v.peek)kids.push(el('p','Kartu yang ditantang:'),row(...v.peek.map(f=>card(f,v.side,null,'mini'))));
- $.replaceChildren(...kids,row(el('button',mute?'Suara: mati':'Suara: nyala',()=>{mute=!mute;render()}),orientBtn,el('button','Menu',()=>location.reload())));
+ $.replaceChildren(...kids,row(el('button',mute?'Suara: mati':'Suara: nyala',()=>{mute=!mute;render()}),orientBtn,el('button','Aturan',openRules),el('button','Menu',()=>location.reload())));
  if(v.seq!==lastFlySeq){
   const findPlayerEl=nm=>{
    if(!nm)return'my-hand';
@@ -602,6 +614,28 @@ function join(code){
 function pick(label,key,opts){const s=el('select');opts.forEach(([v,t])=>{const o=el('option',t);o.value=v;s.append(o)});s.value=S[key];
  s.onchange=()=>{S[key]=key==='mode'?s.value:+s.value;menu()};return row(el('label',label),s)}
 let menuDark=false;
+function openRules(){
+ const bd=el('div','',null,'rules-backdrop');
+ const box=el('div','',null,'rules-modal');
+ const head=el('div','',null,'rules-head');
+ const closeBtn=el('button','Tutup',()=>bd.remove());
+ head.append(el('h2','Aturan Main Balik!'),closeBtn);
+
+ const cardsGrid=el('div','','','rules-grid');
+ const lightBox=el('div','','','rules-box light-side');
+ lightBox.innerHTML='<b>Sisi Terang (Putih)</b><ul><li><b>+1</b>: Lawan ambil 1 &amp; lewat (bisa ditumpuk).</li><li><b>Lewat</b>: Lewati giliran lawan.</li><li><b>Putar</b>: Balik arah putaran.</li><li><b>Balik</b>: Pindah ke Sisi Gelap.</li><li><b>Warna</b>: Bebas pilih warna.</li><li><b>Warna +2</b>: Ambil 2 (bisa ditumpuk / ditantang).</li></ul>';
+ const darkBox=el('div','','','rules-box dark-side');
+ darkBox.innerHTML='<b>Sisi Gelap (Hitam)</b><ul><li><b>+5</b>: Lawan ambil 5 &amp; lewat (bisa ditumpuk).</li><li><b>Lewat semua</b>: Semua lawan lewat, kamu jalan lagi.</li><li><b>Putar</b>: Balik arah putaran.</li><li><b>Balik</b>: Balik ke Sisi Terang.</li><li><b>Warna</b>: Bebas pilih warna.</li><li><b>Cabut warna</b>: Lawan ambil sampai dapat warna (maks 5, bisa ditantang).</li></ul>';
+ cardsGrid.append(lightBox,darkBox);
+
+ const body=el('div');
+ body.innerHTML='<h3>Cara Main</h3><ul><li>Cocokkan <b>warna</b> atau <b>angka/simbol</b> dengan kartu acuan di tengah.</li><li><b>Combo</b>: Kartu bernilai sama bisa dipilih bareng lalu dikeluarkan sekaligus.</li><li><b>UNO!!!</b>: Saat kartu sisa 1, nyalakan <b>Bilang "UNO!!!"</b> sebelum turun. Kalau lupa, bisa kena <b>Tangkap!</b> (+2 kartu).</li><li><b>Tantangan</b>: Tantang <b>Warna +2</b> (awal) atau <b>Cabut warna</b> jika curiga lawan masih punya warna aktif. Menang = lawan kena; kalah = kamu kena + 2 kartu.</li></ul><h3>Kartu Spesial</h3>';
+
+ box.append(head,body,cardsGrid);
+ bd.onclick=e=>{if(e.target===bd)bd.remove()};
+ bd.append(box);
+ document.body.append(bd);
+}
 function menu(){
  document.body.className=menuDark?'dark':'';
  const max=S.hand===15?6:10;S.n=Math.min(S.n,max);
@@ -643,7 +677,7 @@ function menu(){
   pick('Orientasi layar','orient',[['auto','Bebas (ikuti HP/tablet)'],['portrait','Portrait (jika didukung)'],['landscape','Landscape (jika didukung)']]),
   row(soloBtn,roomBtn),
   row(code,joinBtn),
-  row(themeBtn)
+  row(themeBtn,el('button','Aturan',openRules))
  );
 
  const shell=el('div','','','menu-shell');
