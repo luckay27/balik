@@ -178,6 +178,15 @@ body.dark .deck-btn span{text-shadow:none}
 .rules-box.dark-side{background:#12101a;color:#f4efff;border-color:rgba(255,255,255,.25)}
 .rules-box.light-side{background:#fff;color:#17202a;border-color:rgba(0,0,0,.18)}
 @media (max-width:600px){.rules-grid{grid-template-columns:1fr}}
+
+.color-picker-bar{flex-shrink:0;z-index:15;margin:4px auto;padding:6px 10px;border-radius:12px;background:rgba(20,15,36,.86);color:#fff;border:2px solid #ffd23f;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+body:not(.dark) .color-picker-bar{background:rgba(255,255,255,.94);color:#17202a}
+.color-picker-bar button{border-color:#fff;font-weight:bold;min-width:68px}
+@media (orientation:landscape) and (max-height:540px){
+ .color-picker-bar{position:fixed;right:12px;bottom:52px;flex-direction:column;align-items:stretch;gap:4px;padding:8px;max-width:140px;margin:0}
+ .color-picker-bar b{font-size:11px;text-align:center}
+ .color-picker-bar button{margin:0;padding:6px 8px;font-size:11.5px;min-width:0}
+}
 </style></head><body>
 <div class="top-stripe" aria-hidden="true">
  <i style="background:#d7263d"></i><i style="background:#e0a100"></i><i style="background:#3a9d23"></i><i style="background:#1565c0"></i>
@@ -320,7 +329,7 @@ function card(f,side,fn,cls){const e=el(fn?'button':'div','',fn,'card '+(side?'d
  e.append(el('i',t),el('b',t),el('small',SYM[f.v]?f.v:''),el('i',t,null,'r'));
  if(Object.hasOwn(ICON,f.v))e.querySelectorAll('i,b').forEach(x=>x.innerHTML='<svg viewBox="0 0 24 24"><path d="'+ICON[f.v]+'"/></svg>');return e}
 function pile(list,side){const d=el('div','',null,'pile');const n=list.length;list.forEach((f,k)=>{const c=card(f,side);const mid=(n-1)/2;const ang=(k-mid)*(n>3?5:7);const dy=Math.abs(k-mid)*2;const dx=(k-mid)*4;c.style.transformOrigin='50% 95%';c.style.transform='translate('+dx+'px,'+dy+'px) rotate('+ang+'deg)';c.style.zIndex=String(k+1);d.append(c)});return d}
-function colors(side,go){return row(el('b','Pilih warna:'),...Object.keys(COL[side]).map(k=>{const b=el('button',k,()=>go(k));b.style.background=COL[side][k];b.style.color='#fff';return b}))}
+function colors(side,go){const r=row(el('b','Pilih warna:'),...Object.keys(COL[side]).map(k=>{const b=el('button',k,()=>go(k));b.style.background=COL[side][k];b.style.color='#fff';return b}));r.classList.add('color-picker-bar');return r}
 function render(){
  const v=view;sound(v);document.body.className=v.side?'dark':'';
  if(!v.turn)sel=[];
@@ -337,7 +346,7 @@ function render(){
    if(first<0)return alert('Salah satu kartu harus cocok dengan kartu di meja.');
    const[i,...more]=[sel[first],...sel.filter((_,k)=>k!==first)];
    const go=col=>{sel=[];send({a:'play',i,more,col,uno});uno=false};
-   if(v.mine[i].c)go();else{render();$.append(colors(v.side,go))}
+   if(v.mine[i].c)go();else{render();const p=colors(v.side,go);const bar=$.querySelector('.act-bar-wrap,.act-bar');if(bar)bar.before(p);else $.append(p)}
   },sel.length>0&&v.turn&&!v.choose);
 
   const mainLabel=v.pending?(v.stack?'Ambil '+v.stack:'Terima'):v.drawn?'Lewati':'Ambil kartu';
@@ -413,8 +422,9 @@ function render(){
   S.orient=seqO[(seqO.indexOf(S.orient)+1)%seqO.length];
   applyOrient();render();
  });
- const kids=[table,hud,handRow,actRow];
+ const kids=[table,hud,handRow];
  if(v.choose)kids.push(colors(v.side,col=>send({a:'color',col})));
+ kids.push(actRow);
  if(v.peek)kids.push(el('p','Kartu yang ditantang:'),row(...v.peek.map(f=>card(f,v.side,null,'mini'))));
  $.replaceChildren(...kids,row(el('button',mute?'Suara: mati':'Suara: nyala',()=>{mute=!mute;render()}),orientBtn,el('button','Aturan',openRules),el('button','Menu',()=>location.reload())));
  if(v.seq!==lastFlySeq){
