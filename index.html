@@ -48,9 +48,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .wild b{background:conic-gradient(from 45deg,#d7263d 25%,#e0a100 0 50%,#3a9d23 0 75%,#1565c0 0)}
 .d.wild b{background:conic-gradient(from 45deg,#8b4fd9 25%,#ec4899 0 50%,#f07c1e 0 75%,#15804f 0)}
 .sel{outline:4px solid var(--fg);transform:translateY(-8px)}
-.mini{width:22px;height:32px;border-width:1px;cursor:default;flex:0 0 auto}.mini i,.mini small{display:none}.mini b{top:7px;left:2px;right:2px;height:17px;line-height:17px;font-size:9px}
-.fan{display:inline-flex;flex-wrap:nowrap;justify-content:center;padding-left:8px;max-width:100%;overflow:hidden}
-.fan .mini{margin-left:-9px}
+.mini{width:22px;height:32px;border-width:1.5px;border-radius:5px;cursor:default;flex:0 0 auto;background:#fff;box-shadow:-1px 2px 4px rgba(0,0,0,.22)}.mini.d{background:#09080f}.mini i,.mini small{display:none}.mini b{top:7px;left:2px;right:2px;height:17px;line-height:17px;font-size:9px}
+.fan{display:inline-flex;flex-wrap:wrap;justify-content:center;padding:2px 2px 4px 10px;max-width:156px;row-gap:3px}
+.fan .mini{margin-left:-8px}
 .off{cursor:default}
 .card svg{width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .table{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"t t t" "l c r";gap:6px;align-items:center;max-width:100%}
@@ -65,6 +65,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hand-row .card.off{background:#e6e8ec;border-color:#b5bcc6;box-shadow:-2px 3px 6px rgba(0,0,0,.14)}
 .hand-row .card.d.off{background:#181524;border-color:#4b4466}
 .hand-row .card.sel{outline:3px solid #ffd23f;transform:translateY(-14px) scale(1.04);z-index:6;box-shadow:0 12px 22px rgba(0,0,0,.42)}
+.act-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:6px 0}
+.act-bar button{min-width:104px}
+.act-bar button:disabled{opacity:.38;cursor:not-allowed}
 .hud-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:4px 0}
 .hud-bar h3{margin:0 6px;font-size:16px}
 .hud-bar p{margin:0;font-size:13px;opacity:.9}
@@ -259,18 +262,34 @@ function colors(side,go){return row(el('b','Pilih warna:'),...Object.keys(COL[si
 function render(){
  const v=view;sound(v);document.body.className=v.side?'dark':'';
  if(!v.turn)sel=[];
+ const mkBtn=(label,fn,on)=>{const b=el('button',label,on?fn:null);b.disabled=!on;return b};
  const acts=[];
- if(v.over){const o=v.over;acts.push(el('b',(o.win?'Kamu':o.name)+' menang'+(o.points?', +'+o.pts+' poin':'')+'.'+(o.match?' Game selesai!':'')+(o.rank?' Peringkat: '+o.rank:'')),el('button','Bagikan hasil',share));
-  if(v.host)acts.push(el('button',o.match?'Main lagi':'Ronde berikutnya',()=>send({a:'next'})))}
- else{
-  if(v.pending){acts.push(el('button',v.stack?'Ambil '+v.stack+' kartu':'Terima',()=>send({a:'accept'})));if(v.dare)acts.push(el('button','Tantang',()=>send({a:'challenge'})))}
-  else if(v.turn&&!v.choose)acts.push(v.drawn?el('button','Lewati',()=>send({a:'pass'})):el('button','Ambil kartu',()=>send({a:'draw'})));
-  acts.push(el('button','Susun: '+['asli','warna','angka'][order],()=>{order=(order+1)%3;render()}));
-  acts.push(el('button',uno?'"UNO!!!" siap ✓':'Bilang "UNO!!!"',()=>{uno=!uno;render()}));
-  if(v.canCatch)acts.push(el('button','Tangkap!',()=>send({a:'catch'})));
+ if(v.over){
+  const o=v.over;
+  acts.push(el('b',(o.win?'Kamu':o.name)+' menang'+(o.points?', +'+o.pts+' poin':'')+'.'+(o.match?' Game selesai!':'')+(o.rank?' Peringkat: '+o.rank:'')),el('button','Bagikan hasil',share));
+  if(v.host)acts.push(el('button',o.match?'Main lagi':'Ronde berikutnya',()=>send({a:'next'})));
+ }else{
+  const playLabel=sel.length?'Keluarkan ('+sel.length+')':'Keluarkan';
+  const playBtn=mkBtn(playLabel,()=>{
+   const first=sel.findIndex(i=>v.mine[i].ok);
+   if(first<0)return alert('Salah satu kartu harus cocok dengan kartu di meja.');
+   const[i,...more]=[sel[first],...sel.filter((_,k)=>k!==first)];
+   const go=col=>{sel=[];send({a:'play',i,more,col,uno});uno=false};
+   if(v.mine[i].c)go();else{render();$.append(colors(v.side,go))}
+  },sel.length>0&&v.turn&&!v.choose);
+
+  const mainLabel=v.pending?(v.stack?'Ambil '+v.stack:'Terima'):v.drawn?'Lewati':'Ambil kartu';
+  const mainAct=v.pending?()=>send({a:'accept'}):v.drawn?()=>send({a:'pass'}):()=>send({a:'draw'});
+  const mainOn=v.turn&&!v.choose;
+
+  const dareBtn=mkBtn('Tantang',()=>send({a:'challenge'}),v.turn&&v.pending&&v.dare);
+  const unoBtn=mkBtn(uno?'"UNO!!!" siap ✓':'Bilang "UNO!!!"',()=>{uno=!uno;render()},true);
+  const catchBtn=mkBtn('Tangkap!',()=>send({a:'catch'}),v.canCatch);
+  const sortBtn=mkBtn('Susun: '+['asli','warna','angka'][order],()=>{order=(order+1)%3;render()},true);
+  const cancelBtn=mkBtn('Batal',()=>{sel=[];render()},sel.length>0);
+
+  acts.push(playBtn,cancelBtn,mkBtn(mainLabel,mainAct,mainOn),dareBtn,unoBtn,catchBtn,sortBtn);
  }
- if(sel.length)acts.push(el('button','Keluarkan kartu'+(sel.length>1?' ('+sel.length+')':''),()=>{const first=sel.findIndex(i=>v.mine[i].ok);if(first<0)return alert('Salah satu kartu harus cocok dengan kartu di meja.');
-  const[i,...more]=[sel[first],...sel.filter((_,k)=>k!==first)];const go=col=>{sel=[];send({a:'play',i,more,col,uno});uno=false};if(v.mine[i].c)go();else{render();$.append(colors(v.side,go))}}),el('button','Batal',()=>{sel=[];render()}));
  const n=v.others.length,a=n<2?0:Math.max(1,Math.floor(n/3)),mid=el('div','',null,'mid');
  const zone=(cls,list)=>{const z=el('div','',null,cls);list.forEach(o=>{const box=el('div','',null,'player'),fan=el('div','',null,'fan');box.id='player-'+o.name.replace(/[^a-zA-Z0-9]/g,'_');fan.append(...o.back.map(f=>card(f,v.side^1,null,'mini')));
   box.append(el(o.now?'b':'div',(o.now?'▶ ':'')+o.name+' ('+o.back.length+')'),fan);z.append(box)});return z};
@@ -310,7 +329,7 @@ function render(){
  const handRow=row(...arrange(v.mine).map(([c,i])=>{const on=sel.includes(i),add=sel.length&&MULTI.test(c.v)&&c.v===v.mine[sel[0]].v,can=on||add||c.ok;
   return card(c,v.side,can&&!v.over?()=>{sel=on?sel.filter(x=>x!==i):add?[...sel,i]:[i];render()}:null,on?'sel':can?'':'off')}));
  handRow.classList.add('hand-row');handRow.id='my-hand';
- const actRow=row(...acts);
+ const actRow=row(...acts);actRow.classList.add('act-bar');
  if(sel.length){const first=sel.findIndex(i=>v.mine[i].ok),o=first<0?sel:[sel[first],...sel.filter((_,k)=>k!==first)];
   const prev=el('span','','','preview-mini');
   prev.append(el('span','Turun:'),...o.map(i=>card(v.mine[i],v.side,null,'mini')));
