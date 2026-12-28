@@ -33,7 +33,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </style></head><body><main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const COL=[{merah:'#d7263d',kuning:'#e0a100','hijau daun':'#3a9d23',biru:'#1565c0'},{ungu:'#8b4fd9',pink:'#ec4899',oranye:'#f07c1e','hijau tua':'#15804f'}];
+const COL=[{merah:'#d7263d',kuning:'#e0a100',hijau:'#3a9d23',biru:'#1565c0'},{ungu:'#8b4fd9',pink:'#ec4899',oranye:'#f07c1e',hijau:'#15804f'}];
 let order=0;
 const by=k=>(a,b)=>String(a[0][k]||'~').localeCompare(String(b[0][k]||'~'),'id',{numeric:true});
 const arrange=h=>{const l=h.map((c,i)=>[c,i]);return order?l.sort((a,b)=>order===1?by('c')(a,b)||by('v')(a,b):by('v')(a,b)||by('c')(a,b)):l};
@@ -212,13 +212,98 @@ function sound(v){if(v.seq===last.seq)return;
  else if(v.msg!==last.msg)beep([600]);
  if(v.turn&&!last.turn&&!v.over)setTimeout(()=>beep([700,940],'sine'),350);
  last=v}
-function poster(){const o=view.over,c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
- x.fillStyle='#fff';x.fillRect(0,0,1080,1350);x.fillStyle='#221b33';x.beginPath();x.moveTo(0,620);x.lineTo(1080,400);x.lineTo(1080,1350);x.lineTo(0,1350);x.fill();
- ['#d7263d','#e0a100','#3a9d23','#1565c0','#8b4fd9','#ec4899','#f07c1e','#15804f'].forEach((k,i)=>{x.fillStyle=k;x.beginPath();x.arc(100+i*126,70,40,0,7);x.fill()});
- x.textAlign='center';const text=(t,y,size,col)=>{x.fillStyle=col;x.font='bold '+size+'px Trebuchet MS, sans-serif';x.fillText(t,540,y,980)};
- text('Balik!',270,150,'#17202a');text(o.match?'Juaranya':'Pemenang ronde',370,48,'#17202a');text(o.name,500,110,'#17202a');
- o.board.forEach((t,i)=>text((i+1)+'.  '+t,700+i*56,44,i?'#f4efff':'#ffd23f'));
- text(new Date().toLocaleDateString('id-ID')+'   '+location.host,1300,32,'#f4efff');return c}
+function poster(){
+ const o=view.over,c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ const rr=(X,Y,W,H,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()};
+ const txt=(t,px,py,sz,col,w='bold',align='center',mw=920)=>{x.textAlign=align;x.fillStyle=col;x.font=w+' '+sz+'px "Trebuchet MS",system-ui,sans-serif';x.fillText(t,px,py,mw)};
+
+ // Background gradient gelap elegan
+ const bg=x.createLinearGradient(0,0,1080,1350);
+ bg.addColorStop(0,'#1b1430');bg.addColorStop(0.55,'#2a1e47');bg.addColorStop(1,'#140f24');
+ x.fillStyle=bg;x.fillRect(0,0,1080,1350);
+
+ // Glow dekoratif
+ const g1=x.createRadialGradient(220,260,30,220,260,420);g1.addColorStop(0,'rgba(215,38,61,0.28)');g1.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=g1;x.fillRect(0,0,1080,1350);
+ const g2=x.createRadialGradient(880,1080,30,880,1080,460);g2.addColorStop(0,'rgba(139,79,217,0.32)');g2.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=g2;x.fillRect(0,0,1080,1350);
+
+ // Kartu melayang dekoratif di background
+ const drawMiniCard=(cx,cy,rot,col,sym,dark)=>{
+  x.save();x.translate(cx,cy);x.rotate(rot);
+  x.shadowColor='rgba(0,0,0,0.45)';x.shadowBlur=28;x.shadowOffsetY=14;
+  rr(-62,-92,124,184,18);x.fillStyle=dark?'#12101a':'#ffffff';x.fill();
+  x.shadowBlur=0;x.shadowOffsetY=0;x.lineWidth=4;x.strokeStyle=dark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.12)';x.stroke();
+  x.beginPath();x.arc(0,0,42,0,Math.PI*2);x.fillStyle=col;x.fill();
+  txt(sym,0,16,42,'#fff');
+  x.restore();
+ };
+ drawMiniCard(105,210,-0.28,'#d7263d','+2',false);
+ drawMiniCard(975,230,0.24,'#8b4fd9','⇄',true);
+ drawMiniCard(95,1090,0.22,'#e0a100','★',false);
+ drawMiniCard(985,1060,-0.25,'#15804f','+5',true);
+
+ // Garis 8 warna khas Balik! di bagian atas
+ const pal=['#d7263d','#e0a100','#3a9d23','#1565c0','#8b4fd9','#ec4899','#f07c1e','#15804f'];
+ pal.forEach((k,i)=>{x.fillStyle=k;x.fillRect(i*(1080/8),0,1080/8+1,18)});
+
+ // Judul miring dengan bayangan
+ x.save();x.translate(540,158);x.rotate(-0.05);
+ x.shadowColor='rgba(0,0,0,0.55)';x.shadowBlur=18;x.shadowOffsetY=10;
+ txt('Balik!',0,0,136,'#ffffff');
+ x.restore();
+
+ // Subtitle / Hook biar penasaran
+ txt('Sisi terang bisa jadi gelap dalam sekejap.',540,228,32,'#d8ccff','normal');
+
+ // Panel Pemenang (Glassmorphism)
+ x.save();
+ x.shadowColor='rgba(0,0,0,0.4)';x.shadowBlur=30;x.shadowOffsetY=12;
+ rr(110,275,860,295,36);
+ const wg=x.createLinearGradient(110,275,970,570);
+ wg.addColorStop(0,'rgba(255,210,63,0.18)');wg.addColorStop(1,'rgba(255,255,255,0.06)');
+ x.fillStyle=wg;x.fill();
+ x.lineWidth=3;x.strokeStyle='rgba(255,210,63,0.55)';x.stroke();
+ x.restore();
+
+ // Pill label pemenang
+ rr(360,310,360,54,27);x.fillStyle='#ffd23f';x.fill();
+ txt(o.match?'🏆 JUARA UTAMA':'✨ PEMENANG RONDE',540,348,26,'#1b1430');
+
+ // Nama Pemenang (besar & tidak kepotong!)
+ txt(o.name,540,475,112,'#ffffff','bold','center',780);
+ txt(o.points&&o.pts?'+'+o.pts+' poin di ronde ini':'Kartu habis duluan!',540,532,30,'#ffd23f','normal');
+
+ // Papan Peringkat
+ const list=o.board.slice(0,6);
+ const rowH=78,gap=14,startY=618;
+ txt('KLASEMEN AKHIR',540,startY-18,24,'rgba(244,239,255,0.65)','bold');
+ list.forEach((t,i)=>{
+  const ry=startY+i*(rowH+gap);
+  rr(130,ry,820,rowH,22);
+  x.fillStyle=i===0?'rgba(255,210,63,0.22)':i===1?'rgba(255,255,255,0.11)':'rgba(255,255,255,0.06)';
+  x.fill();
+  x.lineWidth=i===0?2.5:1.5;
+  x.strokeStyle=i===0?'rgba(255,210,63,0.6)':'rgba(255,255,255,0.12)';
+  x.stroke();
+
+  const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':String(i+1);
+  txt(medal,185,ry+51,i<3?36:30,i===0?'#ffd23f':'#d8ccff','bold','center',70);
+  txt(t,245,ry+50,36,i===0?'#ffd23f':'#ffffff','bold','left',660);
+ });
+
+ // Call to action box biar orang penasaran & mau ikut main
+ const ctaY=Math.max(1070,startY+list.length*(rowH+gap)+28);
+ rr(130,ctaY,820,130,28);
+ x.fillStyle='#ffffff';x.fill();
+ txt('Berani adu kartu bareng kita?',540,ctaY+54,36,'#1b1430','bold');
+ const urlText=(location.host||'luckay27.github.io');
+ txt('Main gratis sekarang di  '+urlText,540,ctaY+100,28,'#8b4fd9','bold');
+
+ // Tanggal di bawah
+ txt(new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+'  •  Game Kartu Balik!',540,1308,24,'rgba(244,239,255,0.65)','normal');
+ return c;
+}
 function share(){const c=poster();c.toBlob(async b=>{
  const file=new File([b],'balik-hasil.png',{type:'image/png'}),link=location.href.split('?')[0];
  try{if(navigator.canShare&&navigator.canShare({files:[file]}))return await navigator.share({files:[file],text:'Main Balik! di '+link})}catch(e){if(e.name==='AbortError')return}
