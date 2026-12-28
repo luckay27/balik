@@ -57,7 +57,7 @@ function newRound(){
 function draw(p,n){const got=[];while(n--){if(!G.deck.length){const t=G.pile.pop();G.deck=mix(G.pile);G.pile=[t]}if(!G.deck.length)break;const c=G.deck.pop();G.hands[p].push(c);got.push(c)}if(got.length)G.lack[p]=null;return got}
 function drawColor(p,col){let c,n=0;do{c=draw(p,1)[0]}while(c&&face(c).c!==col&&++n<5)}
 function flip(){G.side^=1;G.pile.reverse();G.deck.reverse();G.color=pileTop().c;G.lack=[]}
-function legal(c){const f=face(c),t=pileTop();if(G.drawn&&c!==G.drawn)return false;return !f.c||!G.color||f.c===G.color||(!!t.c&&f.v===t.v)}
+function legal(c){const f=face(c),t=pileTop();if(G.pending)return f.v===G.pending.type&&f.v!=='Cabut warna';if(G.drawn&&c!==G.drawn)return false;return !f.c||!G.color||f.c===G.color||(!!t.c&&f.v===t.v)}
 function checkWin(){if(G.pending||G.over)return;
  const done=G.hands.map((h,i)=>i).filter(i=>!G.hands[i].length&&!G.out.includes(i));
  if(S.mode==='points'){const w=done[0];if(w===undefined)return;
@@ -74,10 +74,10 @@ function act(p,m){
  if(p!==G.turn)return;
  G.peek=null;
  if(G.choose){if(m.a==='color'&&Object.hasOwn(COL[G.side],m.col)){G.color=m.col;G.choose=false;G.msg=seats[p].name+' pilih '+m.col+'.';if(G.after!=null){G.turn=G.after;G.after=null}}return}
- if(G.pending){
-  if(m.a!=='accept'&&m.a!=='challenge')return;
-  const {by,guilty,type,col,hand}=G.pending,dare=m.a==='challenge',v=dare&&guilty?by:p;
-  if(type==='Warna +2')draw(v,dare&&!guilty?4:2);else{drawColor(v,col);if(dare&&!guilty)draw(v,2)}
+ if(G.pending&&m.a!=='play'){
+  if(m.a!=='accept'&&(m.a!=='challenge'||!canDare()))return;
+  const {by,guilty,type,col,hand,n}=G.pending,dare=m.a==='challenge',v=dare&&guilty?by:p;
+  if(type==='+1'||type==='+5')draw(v,n);else if(type==='Warna +2')draw(v,dare&&!guilty?n+2:n);else{drawColor(v,col);if(dare&&!guilty)draw(v,2)}
   if(dare)G.peek={to:p,cards:hand};
   G.msg=dare?seats[p].name+(guilty?' menang tantangan.':' kalah tantangan.'):seats[p].name+' ambil kartu.';
   if(v===p)G.turn=seat(p);
@@ -86,30 +86,35 @@ function act(p,m){
  if(m.a==='draw'&&!G.drawn){G.open=null;G.lack[p]=G.color;const keep=G.lack[p],c=draw(p,1)[0];G.lack[p]=keep;G.msg=seats[p].name+' ambil 1 kartu.';G.turn=seat(p);return}
  if(m.a==='pass'&&G.drawn){G.drawn=null;G.turn=seat(p);return}
  if(m.a!=='play')return;
+ const st=G.pending?G.pending.n:0;
  const c=G.hands[p][m.i];if(!c||!legal(c))return;
  const f=face(c);if(!f.c&&!Object.hasOwn(COL[G.side],m.col))return;
+ G.pending=null;
  const guilty=!!G.color&&G.hands[p].some(x=>x!==c&&face(x).c===G.color);
- const more=!G.drawn&&+f.v&&Array.isArray(m.more)?[...new Set(m.more)].map(i=>G.hands[p][i]).filter(x=>x&&x!==c&&face(x).v===f.v):[];
+ const more=/^\d$/.test(f.v)&&Array.isArray(m.more)?[...new Set(m.more)].map(i=>G.hands[p][i]).filter(x=>x&&x!==c&&face(x).v===f.v):[];
  const set=[c,...more];G.hands[p]=G.hands[p].filter(x=>!set.includes(x));G.pile.push(...set);G.drawn=null;G.open=null;G.color=face(set.at(-1)).c||m.col;
  G.msg=seats[p].name+' main '+f.v+(set.length>1?' x'+set.length+' ('+set.map(x=>face(x).c).join(', ')+')':f.c?' '+f.c:', pilih '+m.col)+'.';
  if(G.hands[p].length===1){if(m.uno)G.msg+=' UNO!!!';else G.open=p}
  const o=seat(p);let next=o;G.tried=false;
- if(f.v==='+1'||f.v==='+5'){draw(o,+f.v);next=seat(p,2)}
+ if(f.v==='+1'||f.v==='+5'){const n=st+ +f.v;if(G.hands[o].some(x=>face(x).v===f.v)){G.pending={type:f.v,by:p,n};G.msg+=' Total +'+n+'.'}else{draw(o,n);next=seat(p,2);if(st)G.msg+=' '+seats[o].name+' ambil '+n+'.'}}
  if(f.v==='Lewat')next=seat(p,2);
  if(f.v==='Lewat semua')next=G.hands[p].length||S.mode==='points'?p:seat(p);
  if(f.v==='Putar'){G.dir*=-1;next=seat(p)}
  if(f.v==='Balik'){flip();if(!G.color){G.choose=true;G.after=next;next=p}}
- if(f.v==='Warna +2'||f.v==='Cabut warna')G.pending={type:f.v,by:p,guilty,col:m.col,hand:G.hands[p].map(x=>({...face(x)}))};
+ if(f.v==='Warna +2'||f.v==='Cabut warna')G.pending={type:f.v,by:p,guilty:!st&&guilty,n:f.v==='Warna +2'?st+2:0,col:m.col,hand:G.hands[p].map(x=>({...face(x)}))};
  G.turn=next;checkWin();
 }
 
+const canDare=()=>G.pending.type==='Cabut warna'||(G.pending.type==='Warna +2'&&G.pending.n===2);
 function botMove(p){
  const L=S.lv,h=G.hands[p],nx=seat(p),danger=G.hands[nx].length<=2;
  const count=k=>h.filter(c=>face(c).c===k).length;
  const cols=Object.keys(COL[G.side]).sort((a,b)=>count(b)-count(a)+(L>2?(G.lack[nx]===b)-(G.lack[nx]===a):0));
  const col=L?cols[0]:cols[Math.random()*4|0];
  if(G.choose)return{a:'color',col};
- if(G.pending){const n=G.hands[G.pending.by].length;
+ if(G.pending){const n=G.hands[G.pending.by].length,i=h.findIndex(c=>legal(c));
+  if(i>=0)return{a:'play',i,col,uno:Math.random()<[.5,.8,.95,1][L]};
+  if(!canDare())return{a:'accept'};
   return{a:Math.random()<[0,.15,Math.min(.6,n/14),Math.min(.7,n/11)][L]?'challenge':'accept'}}
  const value=i=>{const c=h[i],f=face(c);if(!L)return Math.random();
   let s=f.c?10+count(f.c):1;
@@ -122,7 +127,7 @@ function botMove(p){
  const ok=h.map((_,i)=>i).filter(i=>legal(h[i])).map(i=>[value(i),i]).sort((a,b)=>b[0]-a[0]);
  if(!ok.length)return{a:G.drawn?'pass':'draw'};
  const i=ok[0][1],v=face(h[i]).v;
- return{a:'play',i,more:L&&+v?h.map((_,j)=>j).filter(j=>j!==i&&face(h[j]).v===v):[],col,uno:Math.random()<[.5,.8,.95,1][L]};
+ return{a:'play',i,more:L&&/^\d$/.test(v)?h.map((_,j)=>j).filter(j=>j!==i&&face(h[j]).v===v):[],col,uno:Math.random()<[.5,.8,.95,1][L]};
 }
 function tick(){
  if(G.over)return;
@@ -132,9 +137,9 @@ function tick(){
 }
 function snap(p){
  const mine=G.turn===p&&!G.over;
- return{seq,dir:G.dir,side:G.side,top:pileTop(),color:G.color,msg:G.msg,mine:G.hands[p].map(c=>({...face(c),ok:mine&&!G.pending&&!G.choose&&legal(c)})),
+ return{seq,dir:G.dir,side:G.side,top:pileTop(),color:G.color,msg:G.msg,mine:G.hands[p].map(c=>({...face(c),ok:mine&&!G.choose&&legal(c)})),
  others:Array.from({length:S.n-1},(_,k)=>(p+1+k)%S.n).map(i=>({name:seats[i].name,now:G.turn===i,back:G.hands[i].map(c=>S.see?c[G.side^1]:null)})),
- turn:mine,who:seats[G.turn].name,choose:mine&&G.choose,pending:mine&&!!G.pending,drawn:!!G.drawn,canCatch:G.open!==null&&G.open!==p,
+ turn:mine,who:seats[G.turn].name,choose:mine&&G.choose,pending:mine&&!!G.pending,dare:mine&&!!G.pending&&canDare(),stack:mine&&G.pending?G.pending.n:0,drawn:!!G.drawn,canCatch:G.open!==null&&G.open!==p,
  peek:G.peek&&G.peek.to===p?G.peek.cards:null,host:p===0,
  score:S.mode==='points'?seats.map((s,i)=>s.name+' '+score[i]).join(', '):'',
  over:G.over&&{win:G.over.w===p,name:seats[G.over.w].name,pts:G.over.pts,match:G.over.match,points:S.mode==='points',board:S.mode==='points'?seats.map((s,i)=>[score[i],s.name]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]+'  '+x[0]+' poin'):G.out.map(i=>seats[i].name),rank:S.mode==='points'?'':G.out.map((i,k)=>(k+1)+'. '+seats[i].name).join(', ')}}}
@@ -155,14 +160,14 @@ function card(f,side,fn,cls){const e=el(fn?'button':'div','',fn,'card '+(side?'d
 function colors(side,go){return row(el('b','Pilih warna:'),...Object.keys(COL[side]).map(k=>{const b=el('button',k,()=>go(k));b.style.background=COL[side][k];b.style.color='#fff';return b}))}
 function render(){
  const v=view;sound(v);document.body.className=v.side?'dark':'';
- const play=(c,i)=>{const go=col=>{send({a:'play',i,col,uno});uno=false};if(+c.v&&!v.drawn&&v.mine.filter(x=>x.v===c.v).length>1){sel=[i];return render()}if(c.c)return go();$.append(colors(v.side,go))};
+ const play=(c,i)=>{const go=col=>{send({a:'play',i,col,uno});uno=false};if(/^\d$/.test(c.v)&&v.mine.filter(x=>x.v===c.v).length>1){sel=[i];return render()}if(c.c)return go();$.append(colors(v.side,go))};
  if(!v.turn)sel=[];
  const toggle=i=>{sel=sel.includes(i)?sel.filter(x=>x!==i):[...sel,i];render()};
  const acts=[];
  if(v.over){const o=v.over;acts.push(el('b',(o.win?'Kamu':o.name)+' menang'+(o.points?', +'+o.pts+' poin':'')+'.'+(o.match?' Game selesai!':'')+(o.rank?' Peringkat: '+o.rank:'')),el('button','Bagikan hasil',share));
   if(v.host)acts.push(el('button',o.match?'Main lagi':'Ronde berikutnya',()=>send({a:'next'})))}
  else{
-  if(v.pending)acts.push(el('button','Terima',()=>send({a:'accept'})),el('button','Tantang',()=>send({a:'challenge'})));
+  if(v.pending){acts.push(el('button',v.stack?'Ambil '+v.stack+' kartu':'Terima',()=>send({a:'accept'})));if(v.dare)acts.push(el('button','Tantang',()=>send({a:'challenge'})))}
   else if(v.turn&&!v.choose)acts.push(v.drawn?el('button','Lewati',()=>send({a:'pass'})):el('button','Ambil kartu',()=>send({a:'draw'})));
   acts.push(el('button',uno?'"UNO!!!" siap ✓':'Bilang "UNO!!!"',()=>{uno=!uno;render()}));
   if(v.canCatch)acts.push(el('button','Tangkap!',()=>send({a:'catch'})));
