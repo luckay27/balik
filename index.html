@@ -37,7 +37,7 @@ const COL=[{merah:'#d7263d',kuning:'#e0a100',hijau:'#3a9d23',biru:'#1565c0'},{un
 let order=0;
 const by=k=>(a,b)=>String(a[0][k]||'~').localeCompare(String(b[0][k]||'~'),'id',{numeric:true});
 const arrange=h=>{const l=h.map((c,i)=>[c,i]);return order?l.sort((a,b)=>order===1?by('c')(a,b)||by('v')(a,b):by('v')(a,b)||by('c')(a,b)):l};
-const MULTI=/^(\d|\+[15]|Warna \+2)$/;
+const MULTI=/^(\d|\+[15]|Warna \+2|Putar|Lewat|Lewat semua)$/;
 const PTS={'+1':10,'+5':20,Putar:20,Lewat:20,Balik:20,'Lewat semua':30,Warna:40,'Warna +2':50,'Cabut warna':60};
 const LV=['Easy','Normal','Hard','Super hard'];
 const $=document.getElementById('app');
@@ -106,9 +106,9 @@ function act(p,m){
  if(G.hands[p].length===1){if(m.uno)G.msg+=' UNO!!!';else G.open=p}
  const o=seat(p);let next=o;G.tried=false;
  if(f.v==='+1'||f.v==='+5'){const n=st+f.v*set.length;if(G.hands[o].some(x=>face(x).v===f.v)){G.pending={type:f.v,by:p,n};G.msg+=' Total +'+n+'.'}else{draw(o,n);next=seat(p,2);if(st)G.msg+=' '+seats[o].name+' ambil '+n+'.'}}
- if(f.v==='Lewat')next=seat(p,2);
+ if(f.v==='Lewat')next=seat(p,1+set.length);
  if(f.v==='Lewat semua')next=G.hands[p].length||S.mode==='points'?p:seat(p);
- if(f.v==='Putar'){G.dir*=-1;next=seat(p)}
+ if(f.v==='Putar'){if(set.length%2)G.dir*=-1;next=seat(p)}
  if(f.v==='Balik'){flip();if(!G.color){G.choose=true;G.after=next;next=p}}
  if(f.v==='Warna +2'||f.v==='Cabut warna')G.pending={type:f.v,by:p,guilty:!st&&guilty,first:!st,n:f.v==='Warna +2'?st+2*set.length:0,col:m.col,hand:G.hands[p].map(x=>({...face(x)}))};
  G.turn=next;checkWin();
