@@ -90,7 +90,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  .hand-row{padding:12px 4px 2px 14px;max-height:24dvh}
  .hand-row .card{margin-left:-14px}
  .deck-btn,.deck-wrap{width:48px;height:70px}
- .center-wrap{gap:10px;margin:2px 0}
+ .center-wrap{gap:10px;margin:2px 0 12px}
  .preview-mini{margin:2px 0}
  .act-bar{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0;max-width:100%}
  .act-bar button{min-width:0;padding:8px 5px;font-size:12px;border-width:2px;border-radius:8px}
@@ -130,7 +130,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 .player{max-width:100%;min-width:0;margin:auto;font-size:12px}
 .pile{display:flex;justify-content:center;padding:4px 4px 4px 24px}.pile .card{margin-left:-22px}
-.center-wrap{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:nowrap;margin:2px 0}
+.center-wrap{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:nowrap;margin:2px 0 12px}
+.dir-label{margin-top:8px!important;font-size:12px;font-weight:bold;opacity:.9;line-height:1.2;clear:both}
 .deck-btn{position:relative;width:64px;height:94px;border-radius:10px;border:2px solid #999;background:repeating-linear-gradient(45deg,#1b1430,#1b1430 7px,#2e2250 7px,#2e2250 14px);color:#fff;font-weight:bold;padding:0;margin:0;box-shadow:3px 3px 0 #17202a,6px 6px 0 #888,9px 9px 0 #17202a;transition:transform .15s}
 body.dark .deck-btn{background:repeating-linear-gradient(45deg,#f4efff,#f4efff 7px,#d8ccff 7px,#d8ccff 14px);color:#1b1430;border-color:#fff;box-shadow:3px 3px 0 #fff,6px 6px 0 #999,9px 9px 0 #fff}
 .deck-btn.can-draw{cursor:pointer;outline:3px solid #ffd23f;outline-offset:2px}
@@ -343,8 +344,7 @@ function render(){
  else{deckBtn.innerHTML='<span>'+(v.deckCount??0)+'</span><small>sisa</small>'}
  deckBtn.title=v.turn&&!v.choose&&!v.pending&&!v.drawn?'Klik untuk ambil kartu':'Tumpukan cangkulan';
  if(v.turn&&!v.choose&&!v.pending&&!v.drawn){deckBtn.onclick=()=>send({a:'draw'})}else{deckBtn.disabled=true}
- const deckBadge=el('span',String(v.deckCount??0),null,'deck-count');
- deckWrap.append(deckBtn,deckBadge);
+ deckWrap.append(deckBtn);
 
  const acuanBox=el('div','',null,'');
  acuanBox.id='discard-pile';
@@ -363,7 +363,7 @@ function render(){
  }
  const cw=el('div','',null,'center-wrap');
  cw.append(deckWrap,acuanBox);
- mid.append(cw,el('div',v.dir>0?'↻ Searah jarum jam':'↺ Berlawanan jarum jam'));
+ mid.append(cw,el('div',v.dir>0?'↻ Searah jarum jam':'↺ Berlawanan jarum jam',null,'dir-label'));
  const table=el('div','',null,'table');table.append(zone('left',v.others.slice(0,a)),zone('top',v.others.slice(a,n-a)),mid,zone('right',v.others.slice(n-a)));
  const hud=el('div','','','hud-bar');
  hud.append(el('h3',v.over?'Selesai':v.turn?'Giliran kamu':'Giliran '+v.who),
