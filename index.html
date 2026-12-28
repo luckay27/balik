@@ -73,13 +73,38 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hud-bar p{margin:0;font-size:13px;opacity:.9}
 .preview-mini{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-left:4px}
 @media (max-width:600px){
- main{padding:6px 6px 14px}
- .card{width:52px;height:78px}
- .card b{top:17px;left:6px;right:6px;height:34px;line-height:34px;font-size:18px}
- .deck-btn,.deck-wrap{width:52px;height:78px}
- .center-wrap{gap:10px}
- .row{margin:5px 0}
- button{padding:7px 9px;font-size:14px}
+ main{padding:4px 6px 10px}
+ .table{
+  grid-template-columns:1fr 1fr;
+  grid-template-areas:"t t" "l r" "c c";
+  gap:4px;
+ }
+ .left,.right{flex-direction:row;justify-content:center}
+ .player{font-size:11px;max-width:100%}
+ .fan{
+  flex-wrap:nowrap;
+  max-width:100%;
+  padding:2px 2px 2px 12px;
+  overflow:visible;
+ }
+ .fan .mini{
+  width:20px;
+  height:30px;
+  margin-left:-10px;
+ }
+ .fan .mini b{top:6px;height:16px;line-height:16px;font-size:8px}
+ .card{width:50px;height:74px}
+ .card b{top:16px;left:5px;right:5px;height:32px;line-height:32px;font-size:17px}
+ .card small{font-size:7.5px;bottom:11px}
+ .hand-row{padding:12px 4px 4px 16px}
+ .hand-row .card{margin-left:-14px}
+ .deck-btn,.deck-wrap{width:50px;height:74px}
+ .center-wrap{gap:10px;margin:2px 0}
+ .act-bar{gap:4px;margin:4px 0}
+ .act-bar button{min-width:0;padding:6px 8px;font-size:12px}
+ .hud-bar h3{font-size:14px}
+ .hud-bar p{font-size:12px}
+ button{padding:6px 8px;font-size:12px}
 }
 @media (orientation:landscape) and (max-height:540px){
  main{max-width:100%;padding:4px 8px}
